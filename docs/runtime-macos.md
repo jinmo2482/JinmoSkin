@@ -2,12 +2,12 @@
 
 [English](runtime-macos.en.md) · [返回 README](../README.md)
 
-OpenChatGPTSkin 已实现 macOS Runtime 的平台适配：Theme Studio、主题引擎、CDP Adapter、Controller 和恢复状态机与 Windows 共用；安装发现、进程检查、启动、目录权限和本地控制通道由 macOS Provider 负责。
+JinmoSkin 已实现 macOS Runtime 的平台适配：Theme Studio、主题引擎、CDP Adapter、Controller 和恢复状态机与 Windows 共用；安装发现、进程检查、启动、目录权限和本地控制通道由 macOS Provider 负责。
 
 > [!WARNING]
 > 当前实现已在 Windows 上通过 TypeScript、单元测试和 macOS 命令契约测试，但尚未在真实 Mac 上完成 Codex 视觉闭环验收。发布时应标记为开发者预览，不能把本页的“预期”当作实机通过证据。
 
-GitHub Actions 会分别在 macOS x64 与 ARM64 Runner 组装内置 Node.js、原生 `sharp`、单 HTML Theme Studio 和四个主题，生成对应架构的 DMG 与 `.tar.gz`，并执行 payload、便携归档、应用包、Mach-O 架构、DMG 挂载和完整 Theme Studio Release Acceptance。Tag 构建会把这些产物作为明确标注的未签名开发者预览附加到 GitHub Release；手动 `workflow_dispatch` 只上传测试产物，不创建 Release。
+GitHub Actions 会分别在 macOS x64 与 ARM64 Runner 组装内置 Node.js、原生 `sharp`、单 HTML Theme Studio 和商业素材 allowlist 批准的主题目录（当前为 `jinmo-midnight`），生成对应架构的 DMG 与 `.tar.gz`，并执行 payload、便携归档、应用包、Mach-O 架构、DMG 挂载和完整 Theme Studio Release Acceptance。Tag 构建会把这些产物作为明确标注的未签名开发者预览附加到 GitHub Release；手动 `workflow_dispatch` 只上传测试产物，不创建 Release。
 
 ## 前提
 
@@ -33,24 +33,24 @@ OpenAI 官方故障排查手册保留了以下 Codex App 兼容路径：
 
 ## 安装未签名预览版
 
-1. Apple Silicon（M 系列）下载 `OpenChatGPTSkin_0.1.0_macos_arm64.dmg`；Intel Mac 下载 `OpenChatGPTSkin_0.1.0_macos_x64.dmg`。Intel x64 仍需官方 Codex 对应架构和真实设备验证。
+1. Apple Silicon（M 系列）下载 `OpenChatGPTSkin_0.1.0_macos_arm64.dmg`；Intel Mac 下载 `OpenChatGPTSkin_0.1.0_macos_x64.dmg`。这些 `OpenChatGPTSkin_*` 文件名是为既有发布与升级链保留的兼容身份；当前产品品牌为 JinmoSkin。Intel x64 仍需官方 Codex 对应架构和真实设备验证。
 2. 使用 `shasum -a 256 <文件名>` 核对 GitHub Release 中的 `checksums.txt`。
-3. 打开 DMG，将 `OpenChatGPTSkin.app` 拖入 Applications。
+3. 打开 DMG，将兼容包名 `OpenChatGPTSkin.app` 拖入 Applications。
 4. 首次启动时按住 Control 点击或右键点击应用，选择“打开”，再确认 macOS 标准提示。
 
-OpenChatGPTSkin 尚未使用 Developer ID 签名或公证。不要关闭 Gatekeeper、不要使用 `xattr` 移除隔离属性，也不要修改系统全局安全设置。应用包内的程序资源是只读发布载荷；个人主题、草稿、Runtime 状态和日志仍写入 `~/Library/Application Support/OpenChatGPTSkin`，替换或删除 `.app` 不会自动删除这些数据。
+JinmoSkin 的兼容应用包尚未使用 Developer ID 签名或公证。不要关闭 Gatekeeper、不要使用 `xattr` 移除隔离属性，也不要修改系统全局安全设置。应用包内的程序资源是只读发布载荷；个人主题、草稿、Runtime 状态和日志仍写入 `~/Library/Application Support/OpenChatGPTSkin`，该路径是为原位升级和数据延续冻结的兼容身份，替换或删除 `.app` 不会自动删除这些数据。
 
 维护者可在 GitHub Actions 的 **Build and Release** 工作流中手动运行 `workflow_dispatch`，由原生 ARM64/x64 Runner 生成测试 DMG。手动运行不会创建 Tag 或 GitHub Release。
 
 ## 使用方式
 
-安装版用户从 Applications 启动 OpenChatGPTSkin，并在浏览器 Theme Studio 中应用、切换或恢复主题。从源码运行时，命令与 Windows 相同：
+安装版用户从 Applications 启动兼容包名为 `OpenChatGPTSkin.app` 的 JinmoSkin，并在浏览器 Theme Studio 中应用、切换或恢复主题。从源码运行时，命令与 Windows 相同：
 
 ```bash
 npm run studio:dev
 npm run runtime -- list-themes
-npm run runtime -- launch --theme mountain-mist
-npm run runtime -- switch --theme glacier-aurora
+npm run runtime -- launch --theme jinmo-midnight
+npm run runtime -- switch --theme personal-theme --version 1.0.0
 npm run runtime -- status
 npm run runtime -- pause
 npm run runtime -- resume
@@ -71,11 +71,11 @@ npm run runtime -- import --theme-file "$HOME/Themes/personal-theme.ocskin"
 - GUI 入口从已验证 App 的 `CFBundleExecutable` 推导，不接受命令行提供的任意可执行路径；
 - CDP 必须只监听 `127.0.0.1`，并通过 `lsof` 与进程祖先链确认监听者属于受管理 Codex；
 - Runtime 数据目录为 `~/Library/Application Support/OpenChatGPTSkin`，目录要求当前 UID 所有且权限为 `0700`；
-- 控制端点为 `/tmp/OpenChatGPTSkin-<identity-hash>.sock`，不暴露原始 UID，socket 要求当前 UID 所有且权限为 `0600`；
+- 控制端点继续使用兼容路径 `/tmp/OpenChatGPTSkin-<identity-hash>.sock`，不暴露原始 UID，socket 要求当前 UID 所有且权限为 `0600`；该名称不得随品牌展示名迁移；
 - 不修改 `Codex.app`、`app.asar`、账号、API 配置、项目文件或聊天内容；
 - 任何身份、签名、公证、端点、进程树、DOM 适配或清理验证失败都会结构化拒绝，不使用静默 fallback。
 
-macOS 窗口枚举通常需要 Accessibility 权限。OpenChatGPTSkin 不为换肤请求该广泛权限；激活就绪由 bundle 激活、受管理根进程和其回环 CDP 进程树共同确认。
+macOS 窗口枚举通常需要 Accessibility 权限。JinmoSkin 不为换肤请求该广泛权限；激活就绪由 bundle 激活、受管理根进程和其回环 CDP 进程树共同确认。
 
 ## 与 Windows 的差异
 
@@ -94,7 +94,7 @@ macOS 窗口枚举通常需要 Accessibility 权限。OpenChatGPTSkin 不为换�
 
 在没有私人项目或敏感聊天的测试账号/工作区执行：
 
-1. 完全退出 Codex；从已校验 DMG 安装并首次右键打开 OpenChatGPTSkin。源码维护者同时运行 `npm run build` 和 macOS 相关测试。
+1. 完全退出 Codex；从已校验 DMG 安装并首次右键打开兼容包名为 `OpenChatGPTSkin.app` 的 JinmoSkin。源码维护者同时运行 `npm run build` 和 macOS 相关测试。
 2. 核对官方身份：
 
    ```bash
@@ -104,7 +104,7 @@ macOS 窗口枚举通常需要 Accessibility 权限。OpenChatGPTSkin 不为换�
    /usr/sbin/spctl --assess --type execute --verbose=4 /Applications/Codex.app
    ```
 
-3. 依次执行 `launch`、三个 `switch`，检查四个内置主题在首页、历史、任务、设置、插件、菜单、弹层、输入框、侧边栏和终端中一致。
+3. 对商业发布目录中的每个批准主题执行 `launch`；导入个人测试主题后再执行 `switch`，检查首页、历史、任务、设置、插件、菜单、弹层、输入框、侧边栏和终端中的一致性。
 4. 执行 `pause` 与 `resume`，确认暂停完全移除投影、恢复只重新应用已选主题。
 5. 执行 `restore`，确认官方外观恢复；从 Codex 菜单正常退出，使 Runtime 完成清理。
 6. 检查控制 socket：
@@ -115,7 +115,7 @@ macOS 窗口枚举通常需要 Accessibility 权限。OpenChatGPTSkin 不为换�
 
    运行期间应为当前用户所有、权限 `srw-------`；Controller 退出后对应 socket 应被删除。
 7. 正常启动官方 Codex，确认没有继承 `--remote-debugging-address` 或 `--remote-debugging-port`，且普通应用不受主题影响。
-8. 记录 Codex 版本、macOS 版本、四主题结果、恢复结果和脱敏截图；不要记录 PID、端口、用户名、路径、命令行、项目名或聊天内容。
+8. 记录 Codex 版本、macOS 版本、已批准主题目录、切换结果、恢复结果和脱敏截图；不要记录 PID、端口、用户名、路径、命令行、项目名或聊天内容。
 
 `npm run runtime:probe` 与 `npm run runtime:acceptance` 当前会在 macOS 返回 `RUNTIME_ENVIRONMENT_INVALID`，这是明确的平台边界，不是静默降级。
 

@@ -1,6 +1,6 @@
-# OpenChatGPTSkin `.ocskin` 归档格式 v1 / Theme Schema v3
+# JinmoSkin `.ocskin` 归档格式 v1 / Theme Schema v3
 
-An OpenChatGPTSkin theme is a structured `.ocskin` ZIP archive. It contains data and media only; JavaScript, HTML, CSS, executables, absolute paths, path traversal, duplicate entries, symbolic-link extraction, and unknown top-level entries are not supported.
+A JinmoSkin theme is a structured `.ocskin` ZIP archive. It contains data and media only; JavaScript, HTML, CSS, executables, absolute paths, path traversal, duplicate entries, symbolic-link extraction, and unknown top-level entries are not supported. The `.ocskin` extension, MIME/format identity, and existing CLI executable name remain unchanged for compatibility with installed themes and automation.
 
 ## Archive layout
 
@@ -46,7 +46,7 @@ The root `name` and `description` remain the canonical fallback. Localized metad
 
 `assets.background` is required for `kind: "theme"`. `assets.portrait`, `assets.profileAvatar`, the four optional `assets.suggestionIcons.card1` through `card4`, named `assets.decorations`, and named `assets.fonts` are optional. Multiple slots may reference the same local image path, so a theme can reuse `assets.background` without duplicating the binary file. A `kind: "recipe"` document must have `assets: {}` and `rights.localOnly: true`.
 
-When an interface-image slot references `assets.background`, Theme Studio and Runtime use the same fixed `cover` crop positions: `profileAvatar 50% 35%`, `card1 20% 25%`, `card2 80% 25%`, `card3 20% 75%`, and `card4 80% 75%`. Independently uploaded avatar and suggestion images use centered `50% 50%` crops. Omitting or clearing a slot keeps the native ChatGPT icon or avatar.
+When an interface-image slot references `assets.background`, Theme Studio and Runtime use the same fixed `cover` crop positions: `profileAvatar 50% 35%`, `card1 20% 25%`, `card2 80% 25%`, `card3 20% 75%`, and `card4 80% 75%`. Independently uploaded avatar and suggestion images use centered `50% 50%` crops. Omitting or clearing a slot keeps the native Codex icon or avatar.
 
 ### Colors
 
@@ -107,7 +107,7 @@ Theme Studio 隔离预览会消费允许调整的安全模块布局。真实 Cod
 | `source` | optional URL, at most 500 characters |
 | `localOnly` | boolean |
 
-Public built-ins additionally ship `LICENSE.md` with author, license, generation method, source prompt or brief, source SHA-256, and prepared-background SHA-256. A local recipe contains no third-party image, logo artwork, font, or recognizable likeness.
+Public built-ins additionally ship `LICENSE.md` and provenance records with the author, license, generation method, source prompt or brief, source SHA-256, and prepared-background SHA-256. A local recipe contains no third-party image, logo artwork, font, or recognizable likeness.
 
 ## `manifest.json`
 
@@ -130,7 +130,11 @@ PNG, JPEG, WebP, and WOFF2 signatures are checked; changing an executable's exte
 
 ## Catalog behavior
 
-Public themes are ready immediately after a clean checkout:
+The source catalog is broader than the commercial distribution catalog. The current JinmoSkin-distributable built-in is:
+
+- `jinmo-midnight`
+
+The source checkout retains these upstream fixtures for compatibility and development tests; they are excluded from commercial release payloads unless they pass a future explicit rights and provenance admission:
 
 - `future-idol-cyan`
 - `rose-carpet-star`
@@ -146,10 +150,12 @@ Catalog paths are constrained to `builtin/<id>` or `recipes/<id>` and must match
 
 ```powershell
 open-chatgpt-skin-theme catalog --root themes
-open-chatgpt-skin-theme validate --dir themes/builtin/mountain-mist
-open-chatgpt-skin-theme pack --dir themes/builtin/mountain-mist --out mountain-mist.ocskin
-open-chatgpt-skin-theme unpack --file mountain-mist.ocskin --out unpacked/mountain-mist
+open-chatgpt-skin-theme validate --dir themes/builtin/jinmo-midnight
+open-chatgpt-skin-theme pack --dir themes/builtin/jinmo-midnight --out jinmo-midnight.ocskin
+open-chatgpt-skin-theme unpack --file jinmo-midnight.ocskin --out unpacked/jinmo-midnight
 ```
+
+`open-chatgpt-skin-theme` is the retained compatibility CLI name. New user-facing documentation and metadata use the JinmoSkin brand without changing that executable contract.
 
 The CLI parses and validates `theme.json` before following any referenced path. Pack output is written to a same-directory temporary file and atomically published with a create-only hard link. Unpack output is written to a staging directory and atomically renamed. Existing output paths are never overwritten. Every failure is emitted as one JSON object in the form `{"error":{"code":"STABLE_CODE","message":"Readable explanation"}}`.
 
@@ -169,4 +175,4 @@ Storage errors include `THEME_REF_INVALID`, `THEME_VERSION_CONFLICT`, `THEME_STA
 
 Archive errors include `PACKAGE_ENTRY_COUNT_EXCEEDED`, `PACKAGE_EXPANDED_TOO_LARGE`, `ARCHIVE_STRUCTURE_INVALID`, `ARCHIVE_ENTRY_COUNT_EXCEEDED`, `ARCHIVE_ENTRY_UNSAFE`, `ARCHIVE_ENTRY_DUPLICATE`, `ARCHIVE_DIRECTORY_ENTRY`, `ARCHIVE_ENTRY_SYMLINK`, `ARCHIVE_ENTRY_UNSUPPORTED`, `ARCHIVE_COMPRESSION_UNSUPPORTED`, `ARCHIVE_ENTRY_SIZE_INVALID`, `ARCHIVE_ENTRY_TOO_LARGE`, `ARCHIVE_REQUIRED_FILE_MISSING`, `ARCHIVE_MANIFEST_INVALID`, `ARCHIVE_THEME_JSON_INVALID`, `ARCHIVE_MANIFEST_MISMATCH`, `ARCHIVE_HASH_MISMATCH`, and `ARCHIVE_IDENTITY_MISMATCH`.
 
-Validation fails closed. The Foundation contains no Codex, CDP, API-key, authentication, WindowsApps, or project-code mutation logic.
+Validation fails closed. JinmoSkin Foundation contains no Codex, CDP, API-key, authentication, WindowsApps, or project-code mutation logic.

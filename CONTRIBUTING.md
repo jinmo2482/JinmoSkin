@@ -4,7 +4,7 @@
 
 ## 中文
 
-感谢你帮助改进 OpenChatGPTSkin。我们欢迎以下贡献：
+感谢你帮助改进 JinmoSkin。我们欢迎以下贡献：
 
 - Codex 新版本 UI surface 适配；
 - Theme Studio 体验、可访问性和性能；
@@ -70,7 +70,7 @@ UI surface 适配必须包含确定性的 HTML fixture/测试；不要依赖开�
 
 ### Release 维护
 
-- 根包、全部 workspace 和内部 `@open-chatgpt-skin/*` 依赖必须使用同一版本；发布前运行 `npm run release:version -- --tag v<version>`。
+- 根包、全部 workspace 和内部 `@open-chatgpt-skin/*` 依赖必须使用同一版本；发布前运行 `npm run release:version -- --tag v<version>`。`@open-chatgpt-skin/*` 是为现有安装与依赖关系保留的兼容包作用域，不是当前面向用户的产品品牌。
 - 版本 Tag 只接受 `vX.Y.Z` 或 `vX.Y.Z-alpha.N` / `beta.N` / `rc.N`。预发布 Tag 由工作流创建 GitHub Pre-release。
 - 不手工拼装或上传资产。Windows ZIP/Setup、macOS ARM64/x64 DMG/便携包和唯一 `checksums.txt` 必须由 `.github/workflows/release.yml` 从对应平台 staging 构建，并通过最终归档、DMG 或安装生命周期验收。
 - 手动 `workflow_dispatch` 构建并上传 Windows 和两套 macOS 测试产物及诊断，不创建 Tag 或 Release；版本 Tag 在 Windows 和两套 macOS 门槛全部通过后才发布组合 Release。
@@ -83,7 +83,7 @@ UI surface 适配必须包含确定性的 HTML fixture/测试；不要依赖开�
 
 ## English
 
-Thank you for helping improve OpenChatGPTSkin. Contributions are welcome in:
+Thank you for helping improve JinmoSkin. Contributions are welcome in:
 
 - UI surface adaptation for new Codex builds;
 - Theme Studio UX, accessibility, and performance;
@@ -149,7 +149,7 @@ User-flow changes should update both the default Chinese README and English READ
 
 ### Release maintenance
 
-- The root package, every workspace, and all internal `@open-chatgpt-skin/*` dependency ranges must use one version. Run `npm run release:version -- --tag v<version>` before release.
+- The root package, every workspace, and all internal `@open-chatgpt-skin/*` dependency ranges must use one version. Run `npm run release:version -- --tag v<version>` before release. The `@open-chatgpt-skin/*` scope is a compatibility identity retained for existing installations and dependency relationships; it is not the current user-facing product brand.
 - Version tags are limited to `vX.Y.Z` and `vX.Y.Z-alpha.N` / `beta.N` / `rc.N`. Pre-release tags create GitHub Pre-releases.
 - Do not assemble or upload assets manually. The Windows ZIP/Setup, macOS ARM64/x64 DMGs/portable archives, and one `checksums.txt` must be built by `.github/workflows/release.yml` from the matching platform staging and pass final-archive, DMG, or installer-lifecycle acceptance.
 - Manual `workflow_dispatch` runs build and upload Windows plus both macOS test artifacts and diagnostics; they never create a tag or Release. A version tag publishes the combined Release only after Windows and both macOS gates pass.

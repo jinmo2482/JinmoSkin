@@ -1,18 +1,18 @@
 # Theme Studio（完整本地闭环）
 
-Theme Studio 是 OpenChatGPTSkin 的本地三栏编辑器。它完成“创建草稿 → 隔离预览 → 校验 → 保存不可变版本 → 导入导出 → 应用到真实 Codex”的开发者闭环。
+Theme Studio 是 JinmoSkin 的本地三栏编辑器。它完成“创建草稿 → 隔离预览 → 校验 → 保存不可变版本 → 导入导出 → 应用到真实 Codex”的开发者闭环。
 
-启动后首先进入主题首页：四个内置主题固定展示在“我的主题”，个人主题单独分区；选择主题后右侧展示名称、版本、作者、HTTPS 主题链接和描述。“激发创意”会加载所选主题并进入原有三栏编辑器。首页和编辑器共用中英文、浅色 / 深色偏好，并通过版本化本地偏好保存。
+启动后首先进入主题首页：当前主题目录中的内置主题展示在“我的主题”，个人主题单独分区；商业发布包只包含通过商业素材 allowlist 的内置主题。选择主题后右侧展示名称、版本、作者、HTTPS 主题链接和描述。“激发创意”会加载所选主题并进入原有三栏编辑器。首页和编辑器共用中英文、浅色 / 深色偏好，并通过版本化本地偏好保存。
 
-仓库地址默认是 `https://github.com/u2bo/OpenChatGPTSkin.git`。维护 fork 或镜像时可通过 `OPEN_CHATGPT_SKIN_REPOSITORY_URL` 覆盖；值必须是 `https://github.com/` 地址。
+仓库地址默认是 `https://github.com/jinmo2482/JinmoSkin.git`。维护 fork 或镜像时可通过 `OPEN_CHATGPT_SKIN_REPOSITORY_URL` 覆盖；值必须是 `https://github.com/` 地址。该环境变量名是现有部署继续使用的兼容身份，不代表当前产品品牌。
 
 ## 启动
 
 ### Windows 发布包
 
-Setup 用户从开始菜单启动 OpenChatGPTSkin；便携版用户双击解压目录中的 `OpenChatGPTSkin.cmd`。发布包内置 Node.js、生产依赖和单 HTML Theme Studio，不需要全局 Node.js、npm、Git 或 Vite。生产 Host 通过健康检查后自动打开默认浏览器；使用 `--no-open` 时只输出启动 URL，供自动验收使用。
+Setup 用户从开始菜单中的兼容入口 `OpenChatGPTSkin` 启动 JinmoSkin；便携版用户双击解压目录中的 `OpenChatGPTSkin.cmd`。这些入口和文件名为已有安装的原位升级而保留，不是当前产品品牌。发布包内置 Node.js、生产依赖和单 HTML Theme Studio，不需要全局 Node.js、npm、Git 或 Vite。生产 Host 通过健康检查后自动打开默认浏览器；使用 `--no-open` 时只输出启动 URL，供自动验收使用。
 
-生产启动失败会返回结构化 `code`、`message` 和 `nextAction`，并把不含用户名、绝对路径、端口或 bootstrap token 的记录写入 `%LOCALAPPDATA%\OpenChatGPTSkin\runtime\logs\theme-studio.jsonl`。
+生产启动失败会返回结构化 `code`、`message` 和 `nextAction`，并把不含用户名、绝对路径、端口或 bootstrap token 的记录写入 `%LOCALAPPDATA%\OpenChatGPTSkin\runtime\logs\theme-studio.jsonl`。该数据路径是为保留用户草稿、主题和 Runtime 状态而冻结的兼容身份。
 
 ### 源码开发
 
@@ -31,7 +31,7 @@ Runtime 状态暂时不可读时，Theme Studio 仍允许本地编辑、恢复�
 
 ## 已实现
 
-- 四套原创内置主题和个人主题版本；
+- 主题目录中的内置主题、商业发布 allowlist 筛选和个人主题版本；
 - 左侧“主题库 / 编辑工具”双标签切换和中文配置名称；点击主题后会立即加载并在成功后自动切换到编辑工具；已有草稿时先选择加载或覆盖，取消则保持主题库不变；
 - Theme Schema v3，以及旧 v1/v2 文档的确定性读取迁移；
 - 主色、面板色、边框和完整语义字体颜色；
@@ -54,7 +54,7 @@ Runtime 状态暂时不可读时，Theme Studio 仍允许本地编辑、恢复�
 
 ## 手动验收
 
-1. 从四套内置主题分别创建草稿，切换“首页 / 任务工作区”预览，检查颜色、背景、字体、装饰和布局工具。
+1. 从当前目录中的内置主题分别创建草稿，切换“首页 / 任务工作区”预览，检查颜色、背景、字体、装饰和布局工具；商业发布验收只使用 allowlist 中批准的主题。
 2. 选择一个内置主题，确认成功后自动进入编辑工具；如出现已有草稿提示，分别验证加载、覆盖和取消，再上传自己的背景图片。
 3. 修改主文字、次要文字、链接、输入、占位和代码文字颜色；故意制造低对比度，确认保存与应用被阻止并定位到具体字段。
 4. 上传 PNG/JPEG/WebP 背景、人物或装饰，以及 WOFF2 字体；确认预览立即更新。
