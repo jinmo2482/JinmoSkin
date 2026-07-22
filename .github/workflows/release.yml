@@ -29,6 +29,7 @@ jobs:
         run: npm run release:version
       - if: github.event_name == 'push'
         run: npm run release:version -- --tag "$env:GITHUB_REF_NAME"
+      - run: npm run verify:commercial-assets
       - run: npm run verify
       - run: npm run studio:build
 
@@ -150,7 +151,7 @@ jobs:
           npm run release:package -- --release-root "$stage" --output "$artifacts"
           archive="$(find "$artifacts" -maxdepth 1 -name '*.tar.gz' -print -quit)"
           npm run release:acceptance:archive -- --archive "$archive" --report "$diagnostics/macos-${{ matrix.arch }}-archive-acceptance.json"
-          npm run release:macos -- --release-root "$stage" --output "$artifacts" --icon-source "$GITHUB_WORKSPACE/assets/branding/open-chatgpt-skin-icon.svg"
+          npm run release:macos -- --release-root "$stage" --output "$artifacts" --icon-source "$GITHUB_WORKSPACE/assets/branding/jinmoskin-mark.svg"
           dmg="$(find "$artifacts" -maxdepth 1 -name '*.dmg' -print -quit)"
           npm run release:acceptance:macos -- --dmg "$dmg" --report "$diagnostics/macos-${{ matrix.arch }}-dmg-acceptance.json"
           npm run release:checksums -- --output "$artifacts"

@@ -13,17 +13,17 @@ import {
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { PRODUCT_VERSION_PATTERN } from
   "../../packages/theme-studio-core/src/security.js";
+import {
+  createCommercialThemeCatalog,
+  type ResolvedCommercialProfile,
+  verifyCommercialAssetPayload,
+  verifyCommercialAssetSource,
+} from "../commercial-assets.js";
 
 const PRODUCT = "OpenChatGPTSkin";
 const SERVICE_PACKAGE = "@open-chatgpt-skin/theme-studio-service";
 const INTERNAL_PACKAGE_PREFIX = "@open-chatgpt-skin/";
 const RELEASE_MANIFEST_FILE = "release-manifest.json";
-const BUILTIN_THEME_IDS = [
-  "future-idol-cyan",
-  "rose-carpet-star",
-  "mountain-mist",
-  "glacier-aurora",
-] as const;
 
 export type ReleasePlatform = "win32" | "darwin";
 export type ReleaseArch = "x64" | "arm64";
@@ -43,16 +43,6 @@ interface ThemeCatalog {
     readonly path: string;
   }[];
   readonly recipes?: readonly unknown[];
-}
-
-interface ThemeManifest {
-  readonly schemaVersion: number;
-  readonly themeId: string;
-  readonly themeVersion: string;
-  readonly files: Readonly<Record<string, {
-    readonly bytes: number;
-    readonly sha256: string;
-  }>>;
 }
 
 export interface ReleaseManifest {
@@ -323,6 +313,7 @@ async function copyRuntimePackages(
 async function copyThemes(
   workspaceRoot: string,
   releaseRoot: string,
+  profile: ResolvedCommercialProfile,
 ): Promise<{
   readonly ids: readonly string[];
   readonly catalogSchemaVersion: number;
@@ -332,59 +323,30 @@ async function copyThemes(
   if (!Number.isSafeInteger(catalog.schemaVersion) || catalog.schemaVersion < 1) {
     throw new Error("Release theme catalog schema version is invalid");
   }
-  const actualIds = catalog.builtins.map((theme) => theme.id);
-  if (actualIds.length !== BUILTIN_THEME_IDS.length ||
-    BUILTIN_THEME_IDS.some((id) => !actualIds.includes(id))) {
-    throw new Error(`Release catalog must contain the four built-in themes`);
-  }
-  if ((catalog.recipes?.length ?? 0) !== 0) {
-    throw new Error("Release catalog must not contain local recipes");
-  }
-  await copyIntoRelease(
-    join(themesRoot, "catalog.json"),
-    releaseRoot,
-    "themes/catalog.json",
+  const commercialCatalog = createCommercialThemeCatalog(catalog, profile);
+  await mkdir(join(releaseRoot, "themes"), { recursive: true });
+  await writeFile(
+    join(releaseRoot, "themes", "catalog.json"),
+    `${JSON.stringify(commercialCatalog, null, 2)}\n`,
+    "utf8",
   );
 
-  for (const theme of catalog.builtins) {
-    assertSafeRelativePath(theme.path);
-    if (!theme.path.startsWith("builtin/")) {
-      throw new Error(`Release theme path is not built-in: ${theme.path}`);
+  for (const theme of profile.themes) {
+    assertSafeRelativePath(theme.catalogPath);
+    if (!theme.catalogPath.startsWith("builtin/")) {
+      throw new Error(`Release theme path is not built-in: ${theme.catalogPath}`);
     }
-    const sourceDirectory = join(themesRoot, ...theme.path.split("/"));
-    const manifest = await readJson<ThemeManifest>(join(sourceDirectory, "manifest.json"));
-    if (manifest.themeId !== theme.id) {
-      throw new Error(`Theme manifest identity mismatch: ${theme.id}`);
-    }
-    await copyIntoRelease(
-      join(sourceDirectory, "manifest.json"),
-      releaseRoot,
-      `themes/${theme.path}/manifest.json`,
-    );
-    await copyIntoRelease(
-      join(sourceDirectory, "LICENSE.md"),
-      releaseRoot,
-      `themes/${theme.path}/LICENSE.md`,
-    );
-    for (const [file, expected] of Object.entries(manifest.files)) {
-      assertSafeRelativePath(file);
-      if (/source\.png$/i.test(file)) {
-        throw new Error(`Authoring-only theme asset is present in a runtime manifest: ${file}`);
-      }
-      const bytes = await readFile(join(sourceDirectory, ...file.split("/")));
-      if (bytes.length !== expected.bytes || sha256(bytes) !== expected.sha256) {
-        throw new Error(`Theme asset failed manifest verification: ${theme.id}/${file}`);
-      }
+    for (const file of theme.releaseFiles) {
       await copyIntoRelease(
-        join(sourceDirectory, ...file.split("/")),
+        join(workspaceRoot, ...file.path.split("/")),
         releaseRoot,
-        `themes/${theme.path}/${file}`,
+        file.path,
       );
     }
   }
   return {
-    ids: actualIds,
-    catalogSchemaVersion: catalog.schemaVersion,
+    ids: profile.themes.map((theme) => theme.id),
+    catalogSchemaVersion: commercialCatalog.schemaVersion,
   };
 }
 
@@ -459,6 +421,7 @@ export async function stageReleasePayload(
       `Root package version does not match release version: ${rootPackage.version ?? "missing"}`,
     );
   }
+  const commercial = await verifyCommercialAssetSource({ workspaceRoot });
 
   await mkdir(dirname(releaseRoot), { recursive: true });
   await mkdir(releaseRoot);
@@ -470,7 +433,16 @@ export async function stageReleasePayload(
     ),
     copyIntoRelease(join(workspaceRoot, "README.md"), releaseRoot, "README.md"),
     copyIntoRelease(join(workspaceRoot, "README.en.md"), releaseRoot, "README.en.md"),
-    copyIntoRelease(join(workspaceRoot, "LICENSE"), releaseRoot, "LICENSE"),
+    ...commercial.profile.assetFiles.map((file) => copyIntoRelease(
+      join(workspaceRoot, ...file.path.split("/")),
+      releaseRoot,
+      file.path,
+    )),
+    ...commercial.profile.rootNoticeFiles.map((file) => copyIntoRelease(
+      join(workspaceRoot, ...file.path.split("/")),
+      releaseRoot,
+      file.path,
+    )),
     copyIntoRelease(
       options.nodeExecutablePath,
       releaseRoot,
@@ -487,7 +459,11 @@ export async function stageReleasePayload(
   }
 
   await copyRuntimePackages(workspaceRoot, releaseRoot, options.version);
-  const themes = await copyThemes(workspaceRoot, releaseRoot);
+  const themes = await copyThemes(
+    workspaceRoot,
+    releaseRoot,
+    commercial.profile,
+  );
   const entry = await writeLaunchers(
     releaseRoot,
     options.version,
@@ -517,6 +493,11 @@ export async function stageReleasePayload(
     `${JSON.stringify(manifest, null, 2)}\n`,
     "utf8",
   );
+  await verifyCommercialAssetPayload({
+    workspaceRoot,
+    payloadRoot: releaseRoot,
+    verifySource: false,
+  });
   return manifest;
 }
 
