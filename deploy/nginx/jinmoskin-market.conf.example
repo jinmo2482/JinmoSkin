@@ -1,0 +1,127 @@
+# JinmoSkin Theme Market Nginx example.
+#
+# This file is a template, not an instruction to change DNS, Cloudflare, or a
+# production host. Replace the certificate paths and verify the complete Nginx
+# configuration in a non-production environment before enabling it.
+
+# These zones belong in the surrounding http context. They provide a coarse
+# edge bound in addition to Fastify's route-specific per-IP limits.
+limit_req_zone $binary_remote_addr zone=jinmoskin_api_per_ip:10m rate=10r/s;
+limit_conn_zone $binary_remote_addr zone=jinmoskin_downloads_per_ip:10m;
+
+# Deliberately omit client IP, raw request/request_uri, query args, referrer,
+# user-agent and Cookie. $uri is normalized and never contains the query.
+log_format jinmoskin_privacy
+    '$time_iso8601 method=$request_method uri=$uri status=$status '
+    'bytes=$body_bytes_sent request_time=$request_time '
+    'upstream_time=$upstream_response_time api_request_id=$upstream_http_x_request_id';
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name codexskin.jinmotech.com;
+    access_log /var/log/nginx/jinmoskin-market-access.log jinmoskin_privacy;
+    error_log /var/log/nginx/jinmoskin-market-error.log warn;
+
+    return 301 https://codexskin.jinmotech.com$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name codexskin.jinmotech.com;
+    access_log /var/log/nginx/jinmoskin-market-access.log jinmoskin_privacy;
+    error_log /var/log/nginx/jinmoskin-market-error.log warn;
+
+    # Replace these placeholders with certificates provisioned by the operator.
+    ssl_certificate     /etc/ssl/certs/REPLACE_WITH_FULLCHAIN.pem;
+    ssl_certificate_key /etc/ssl/private/REPLACE_WITH_PRIVATE_KEY.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:JinmoSkinTLS:10m;
+    ssl_session_tickets off;
+
+    root /opt/jinmoskin/current/apps/market-web/dist;
+    index index.html;
+    autoindex off;
+    server_tokens off;
+
+    # .ocskin is limited to 32 MiB in market-core. The extra 2 MiB is only for
+    # multipart framing; Fastify and market-core retain their own lower limits.
+    client_max_body_size 34m;
+    client_body_timeout 30s;
+    send_timeout 60s;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Content-Security-Policy "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; font-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    # Preserve /api/... when proxying. The API must bind only to this loopback
+    # address and may trust proxy headers only because Nginx overwrites them.
+    location /api/ {
+        limit_req zone=jinmoskin_api_per_ip burst=20 nodelay;
+        limit_req_status 429;
+        # Do not emit rate-limit client addresses into the warn-level error log.
+        limit_req_log_level notice;
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Port $server_port;
+        # Overwrite, do not append an untrusted client-supplied XFF chain.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_request_buffering on;
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 120s;
+        proxy_read_timeout 120s;
+    }
+
+    # The API returns an X-Accel-Redirect below this prefix only after checking
+    # publication state/current object size and incrementing the daily counter.
+    # Full object hashes are checked at the publish gate, not on every download.
+    # Direct client requests receive 404 because this location is internal.
+    #
+    # The Nginx worker must be a member of jinmoskin-download. Keep the storage
+    # root and object directories jinmoskin:jinmoskin-download with mode 2750,
+    # and final archives mode 0640. Never grant Nginx access to the data/ DB tree.
+    location /_protected/themes/ {
+        internal;
+        limit_conn jinmoskin_downloads_per_ip 4;
+        limit_conn_status 429;
+        alias /var/lib/jinmoskin/storage/themes/;
+        autoindex off;
+        disable_symlinks on;
+        max_ranges 0;
+        types { }
+        default_type application/vnd.open-chatgpt-skin+zip;
+        limit_except GET { deny all; }
+    }
+
+    # Do not let SPA fallback make private-looking paths appear routable.
+    location = /storage { return 404; }
+    location ^~ /storage/ { return 404; }
+    location = /data { return 404; }
+    location ^~ /data/ { return 404; }
+    location = /_protected { return 404; }
+    location ^~ /_protected/ { return 404; }
+
+    # Avoid pinning an old SPA shell while allowing Vite's hashed assets to be
+    # served as ordinary static files.
+    location = /index.html {
+        try_files $uri =404;
+        expires -1;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location ~ /\. {
+        deny all;
+    }
+}

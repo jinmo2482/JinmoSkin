@@ -1,0 +1,17 @@
+/var/log/nginx/jinmoskin-market-access.log /var/log/nginx/jinmoskin-market-error.log {
+    daily
+    rotate 7
+    maxage 7
+    maxsize 20M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    sharedscripts
+    create 0640 www-data adm
+    postrotate
+        if [ -s /run/nginx.pid ]; then
+            kill -USR1 "$(cat /run/nginx.pid)"
+        fi
+    endscript
+}
