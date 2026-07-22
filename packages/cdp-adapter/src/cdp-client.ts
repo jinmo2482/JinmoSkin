@@ -176,17 +176,15 @@ function allowedPageTargets(targets: readonly CdpTarget[]): readonly CdpTarget[]
 }
 
 function isCanonicalCodexTarget(target: CdpTarget): boolean {
+  if (!isAllowedCodexUrl(target.url)) return false;
   let url: URL;
   try {
     url = new URL(target.url);
   } catch {
     return false;
   }
-  if (url.search !== "") return false;
-  if (url.protocol === "app:") {
-    return url.hostname === "-" && url.pathname === "/index.html";
-  }
-  return url.protocol === "https:" && url.hostname === "chatgpt.com" &&
+  if (url.protocol === "app:") return true;
+  return url.search === "" &&
     /^\/codex\/?$/.test(url.pathname);
 }
 
