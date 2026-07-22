@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { chmodSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { MarketError } from "./errors.js";
@@ -24,6 +24,14 @@ export interface AuditRecord {
   readonly targetType: string;
   readonly targetId: string | null;
   readonly metadataJson: string;
+  readonly createdAt: string;
+}
+
+export interface FileOperationRecord {
+  readonly id: string;
+  readonly kind: "upload" | "delete";
+  readonly targetId: string | null;
+  readonly payloadJson: string;
   readonly createdAt: string;
 }
 
@@ -85,18 +93,22 @@ export class MarketDatabase {
 
   constructor(options: MarketDatabaseOptions) {
     this.path = options.path === ":memory:" ? options.path : resolve(options.path);
-    if (this.path !== ":memory:") mkdirSync(dirname(this.path), { recursive: true, mode: 0o700 });
+    if (this.path !== ":memory:") {
+      mkdirSync(dirname(this.path), { recursive: true, mode: 0o700 });
+      chmodSync(dirname(this.path), 0o700);
+    }
     this.connection = new DatabaseSync(this.path, {
       allowExtension: false,
       enableDoubleQuotedStringLiterals: false,
       enableForeignKeyConstraints: true,
       timeout: options.busyTimeoutMs ?? 5_000,
     });
+    if (this.path !== ":memory:") chmodSync(this.path, 0o600);
     this.connection.exec(`
       PRAGMA foreign_keys = ON;
       PRAGMA busy_timeout = ${Math.max(1, Math.min(options.busyTimeoutMs ?? 5_000, 60_000))};
       PRAGMA journal_mode = WAL;
-      PRAGMA synchronous = NORMAL;
+      PRAGMA synchronous = FULL;
       PRAGMA trusted_schema = OFF;
     `);
   }
@@ -227,6 +239,48 @@ export class MarketDatabase {
       VALUES (?, ?, ?, ?, ?)
     `).run(action, targetType, targetId, assertSafeAuditMetadata(metadata), createdAt);
     return Number(result.lastInsertRowid);
+  }
+
+  createFileOperation(
+    id: string,
+    kind: "upload" | "delete",
+    targetId: string | null,
+    payload: Readonly<Record<string, unknown>>,
+    createdAt: string,
+  ): void {
+    const payloadJson = JSON.stringify(payload);
+    if (Buffer.byteLength(payloadJson, "utf8") > 64 * 1024) {
+      throw new MarketError("FILE_OPERATION_INTENT_TOO_LARGE", "file operation intent is too large", 500);
+    }
+    this.transaction(() => {
+      this.connection.prepare(`
+        INSERT INTO file_operations(id, kind, target_id, payload_json, created_at)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(id, kind, targetId, payloadJson, createdAt);
+    });
+  }
+
+  deleteFileOperation(id: string): void {
+    this.connection.prepare("DELETE FROM file_operations WHERE id = ?").run(id);
+  }
+
+  listFileOperations(): readonly FileOperationRecord[] {
+    return this.connection.prepare(`
+      SELECT id, kind, target_id, payload_json, created_at
+      FROM file_operations ORDER BY created_at, id
+    `).all().map((row) => {
+      const kind = text(row.kind, "file_operations.kind");
+      if (kind !== "upload" && kind !== "delete") {
+        throw new MarketError("DATABASE_ROW_INVALID", "invalid database field: file_operations.kind", 500);
+      }
+      return {
+        id: text(row.id, "file_operations.id"),
+        kind,
+        targetId: nullableText(row.target_id, "file_operations.target_id"),
+        payloadJson: text(row.payload_json, "file_operations.payload_json"),
+        createdAt: text(row.created_at, "file_operations.created_at"),
+      };
+    });
   }
 
   listAudit(targetType: string, targetId: string, limit: number = 50): readonly AuditRecord[] {

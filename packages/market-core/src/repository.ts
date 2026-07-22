@@ -230,7 +230,7 @@ export class MarketRepository {
     `).all(themeFk).map(versionRow);
   }
 
-  insertUpload(record: InsertUploadRecord): string {
+  insertUpload(record: InsertUploadRecord, operationId: string): string {
     return this.database.transaction(() => {
       let theme = this.findThemeByThemeId(record.themeId);
       if (!theme) {
@@ -304,6 +304,16 @@ export class MarketRepository {
         },
         record.now,
       );
+      const cleared = this.database.connection.prepare(
+        "DELETE FROM file_operations WHERE id = ? AND kind = 'upload'",
+      ).run(operationId);
+      if (Number(cleared.changes) !== 1) {
+        throw new MarketError(
+          "FILE_OPERATION_INTENT_MISSING",
+          "upload file operation intent is missing",
+          500,
+        );
+      }
       return theme.id;
     });
   }
@@ -548,9 +558,18 @@ export class MarketRepository {
     return { theme, versions };
   }
 
-  deleteDraftRecord(id: string, now: string): void {
+  deleteDraftRecord(id: string, expectedVersionIds: readonly string[], now: string): void {
     this.database.transaction(() => {
-      this.deletableTheme(id);
+      const current = this.deletableTheme(id);
+      const actualIds = current.versions.map((version) => version.id).sort();
+      const expectedIds = [...expectedVersionIds].sort();
+      if (JSON.stringify(actualIds) !== JSON.stringify(expectedIds)) {
+        throw new MarketError(
+          "THEME_VERSION_CHANGED",
+          "theme versions changed while the draft was being deleted",
+          409,
+        );
+      }
       this.database.connection.prepare("DELETE FROM themes WHERE id = ?").run(id);
       this.database.appendAudit(
         "theme.delete",

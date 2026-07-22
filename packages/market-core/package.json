@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "build": "tsc -b",
-    "test": "vitest run --root ../.. tests/market-database.test.ts tests/market-auth.test.ts tests/market-upload.test.ts tests/market-workflow.test.ts",
+    "test": "vitest run --root ../.. tests/market-database.test.ts tests/market-auth.test.ts tests/market-upload.test.ts tests/market-workflow.test.ts tests/market-recovery.test.ts",
     "hash-password": "node dist/hash-password-cli.js",
     "migrate": "node dist/migrate-cli.js"
   },

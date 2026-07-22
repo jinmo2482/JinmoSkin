@@ -5,6 +5,7 @@ import {
   mkdir,
   open,
   readFile,
+  readdir,
   rename,
   rm,
   stat,
@@ -115,10 +116,11 @@ export class MarketStorage {
     }
     await mkdir(directory, { mode: 0o700 });
     const archivePath = resolve(directory, "upload.ocskin");
-    const handle = await open(archivePath, "wx", 0o600);
     const hash = createHash("sha256");
     let size = 0;
+    let handle: Awaited<ReturnType<typeof open>> | undefined;
     try {
+      handle = await open(archivePath, "wx", 0o600);
       for await (const chunk of asAsyncBytes(input)) {
         if (!(chunk instanceof Uint8Array)) {
           throw new MarketError("UPLOAD_INVALID", "upload stream returned invalid bytes", 400);
@@ -135,12 +137,22 @@ export class MarketStorage {
         }
       }
       if (size < 1) throw new MarketError("UPLOAD_EMPTY", "theme archive is empty", 400);
+      await handle.sync();
+      await handle.close();
+      handle = undefined;
     } catch (error) {
-      await handle.close().catch(() => undefined);
-      await rm(directory, { recursive: true, force: true }).catch(() => undefined);
+      await handle?.close().catch(() => undefined);
+      try {
+        await rm(directory, { recursive: true, force: true });
+      } catch {
+        throw new MarketError(
+          "STAGING_CLEANUP_FAILED",
+          "failed staging upload could not be cleaned",
+          500,
+        );
+      }
       throw error;
     }
-    await handle.close();
     return { directory, archivePath, sha256: hash.digest("hex"), size };
   }
 
@@ -169,6 +181,7 @@ export class MarketStorage {
         const result = await handle.write(bytes, offset, bytes.byteLength - offset);
         offset += result.bytesWritten;
       }
+      await handle.sync();
     } finally {
       await handle.close();
     }
@@ -181,6 +194,17 @@ export class MarketStorage {
 
   previewRelativePath(themeId: string, version: string, sha256: string): string {
     return this.assertObjectPath(`previews/${themeId}/${version}/${sha256}.webp`);
+  }
+
+  trashRelativePath(objectRelativePath: string, trashId: string): string {
+    if (!SAFE_SEGMENT.test(trashId)) {
+      throw new MarketError("STORAGE_PATH_UNSAFE", "trash identifier is unsafe", 500);
+    }
+    const objectPath = this.assertObjectPath(objectRelativePath);
+    if (objectPath.startsWith("trash/")) {
+      throw new MarketError("STORAGE_PATH_UNSAFE", "cannot trash an existing trash object", 500);
+    }
+    return this.assertObjectPath(`trash/${trashId}/${objectPath}`);
   }
 
   resolveObjectPath(relativePath: string): string {
@@ -203,15 +227,10 @@ export class MarketStorage {
     const destination = this.resolveObjectPath(relativeDestination);
     await mkdir(dirname(destination), { recursive: true, mode: 0o2750 });
     await this.#hooks.beforeMove?.(kind);
+    // Set the final permissions while the file is still protected by the
+    // 0700 staging directory. The subsequent rename is the only commit point.
+    await chmod(sourcePath, 0o640);
     await rename(sourcePath, destination);
-    try {
-      await chmod(destination, 0o640);
-    } catch (error) {
-      await rename(destination, sourcePath).catch(async () => {
-        await rm(destination, { force: true }).catch(() => undefined);
-      });
-      throw error;
-    }
   }
 
   async verifyObject(
@@ -263,7 +282,7 @@ export class MarketStorage {
 
   async moveObjectToTrash(relativePath: string, trashId: string): Promise<string> {
     const source = this.resolveObjectPath(relativePath);
-    const trashRelative = this.assertObjectPath(`trash/${trashId}/${relativePath}`);
+    const trashRelative = this.trashRelativePath(relativePath, trashId);
     const destination = this.resolveObjectPath(trashRelative);
     await mkdir(dirname(destination), { recursive: true, mode: 0o700 });
     await this.#hooks.beforeMove?.("trash");
@@ -274,7 +293,7 @@ export class MarketStorage {
   async restoreFromTrash(trashRelative: string, objectRelative: string): Promise<void> {
     const source = this.resolveObjectPath(trashRelative);
     const destination = this.resolveObjectPath(objectRelative);
-    await mkdir(dirname(destination), { recursive: true, mode: 0o700 });
+    await mkdir(dirname(destination), { recursive: true, mode: 0o2750 });
     await this.#hooks.beforeMove?.("restore");
     await rename(source, destination);
   }
@@ -296,6 +315,19 @@ export class MarketStorage {
       throw new MarketError("STORAGE_PATH_UNSAFE", "staging cleanup path is unsafe", 500);
     }
     await rm(target, { recursive: true, force: true });
+  }
+
+  async cleanupAllStaging(): Promise<void> {
+    for (const entry of await readdir(this.stagingRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.isSymbolicLink()) {
+        throw new MarketError(
+          "STAGING_CONTENT_UNSAFE",
+          "staging root contains an unexpected entry",
+          500,
+        );
+      }
+      await this.cleanupStaging(resolve(this.stagingRoot, entry.name));
+    }
   }
 
   private assertObjectPath(value: string): string {
