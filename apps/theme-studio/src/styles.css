@@ -92,6 +92,7 @@ label:has(input[type="file"]:not(:disabled)) {
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .studio-title h1 {
@@ -2053,6 +2054,7 @@ label:has(input[type="file"]:not(:disabled)) {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.15em;
+  text-transform: uppercase;
 }
 
 .home-brand-heading > div {
@@ -2208,7 +2210,7 @@ label:has(input[type="file"]:not(:disabled)) {
   min-height: 24px;
   flex: 1;
   border-radius: 16px;
-  background-image: url("/api/theme-preview?source=builtin&id=mountain-mist&version=1.2.2");
+  background-image: url("/api/theme-preview?source=builtin&id=jinmo-midnight&version=1.0.0");
   background-position: center;
   background-size: cover;
   opacity: 0.28;

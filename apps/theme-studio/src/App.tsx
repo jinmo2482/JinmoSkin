@@ -469,7 +469,7 @@ export function ThemeStudioApp({
     <main className="studio-shell">
       <header className="studio-toolbar">
         <div className="studio-title">
-          <p>{PRODUCT_IDENTITY.productName.toUpperCase()}</p>
+          <p>{PRODUCT_IDENTITY.productName}</p>
           <h1>Theme Studio</h1>
           <span>{draft ? draft.theme.name : t.editorSubtitle}</span>
         </div>

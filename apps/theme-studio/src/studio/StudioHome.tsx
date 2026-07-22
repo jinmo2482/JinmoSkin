@@ -123,7 +123,7 @@ export function StudioHome(props: StudioHomeProps) {
     <main className="studio-home-shell">
       <header className="home-topbar">
         <div className="home-brand-heading">
-          <span><StarFour weight="fill" />{PRODUCT_IDENTITY.productName.toUpperCase()}</span>
+          <span><StarFour weight="fill" />{PRODUCT_IDENTITY.productName}</span>
           <div><h1>Theme Studio</h1><p>{locale === "en" ? PRODUCT_IDENTITY.subtitle : PRODUCT_IDENTITY.descriptionZh}</p></div>
         </div>
         <div className="home-top-actions">

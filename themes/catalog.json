@@ -24,6 +24,17 @@
       "preview": "builtin/glacier-aurora/preview.webp"
     },
     {
+      "id": "jinmo-midnight",
+      "name": "Jinmo Midnight",
+      "version": "1.0.0",
+      "kind": "theme",
+      "path": "builtin/jinmo-midnight",
+      "ready": true,
+      "localOnly": false,
+      "licenseId": "MIT",
+      "preview": "builtin/jinmo-midnight/preview.webp"
+    },
+    {
       "id": "mountain-mist",
       "name": "山岚云海",
       "version": "1.3.0",

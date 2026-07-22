@@ -15,28 +15,23 @@ import {
 import { validateStudioDraft } from "@open-chatgpt-skin/theme-studio-core";
 
 describe("built-in catalog", () => {
-  it("ships four complete public themes without local authorization recipes", async () => {
+  it("keeps upstream fixtures while adding the distributable JinmoSkin default", async () => {
     const catalog = await loadThemeCatalog(resolve("themes"));
     expect(catalog.builtins.map((entry) => entry.id)).toEqual([
       "future-idol-cyan",
       "glacier-aurora",
+      "jinmo-midnight",
       "mountain-mist",
       "rose-carpet-star",
     ]);
     expect(catalog.recipes).toEqual([]);
-    expect(catalog.builtins.every((entry) =>
-      entry.ready &&
-      entry.licenseId === "LicenseRef-OpenChatGPTSkin-Original"
-    )).toBe(true);
+    expect(catalog.builtins.every((entry) => entry.ready)).toBe(true);
 
     for (const entry of catalog.builtins) {
       const directory = resolve("themes", entry.path);
       const theme = parseThemeDocument(JSON.parse(
         await readFile(join(directory, "theme.json"), "utf8"),
       ));
-      expect(theme.metadata?.homepage).toBe(
-        "https://github.com/u2bo/OpenChatGPTSkin.git",
-      );
       expect(validateStudioDraft(theme).filter((issue) => issue.severity === "error"))
         .toEqual([]);
       const files = new Map<string, Uint8Array>();
@@ -52,6 +47,34 @@ describe("built-in catalog", () => {
       )).toBe(true);
 
       const license = await readFile(join(directory, "LICENSE.md"), "utf8");
+      if (entry.id === "jinmo-midnight") {
+        expect(entry.licenseId).toBe("MIT");
+        expect(theme).toMatchObject({
+          schemaVersion: 3,
+          kind: "theme",
+          appearance: "dark",
+          author: "JinmoSkin Contributors",
+          metadata: { homepage: "https://codexskin.jinmotech.com" },
+          assets: { background: "assets/background.webp" },
+          rights: {
+            licenseId: "MIT",
+            localOnly: false,
+            source:
+              "https://github.com/jinmo2482/JinmoSkin/tree/main/themes/builtin/jinmo-midnight",
+          },
+        });
+        expect(theme.assets.fonts).toBeUndefined();
+        expect(license).toContain("License identifier: MIT");
+        const provenance = await readFile(join(directory, "PROVENANCE.md"), "utf8");
+        expect(provenance).toContain("scripts/generate-jinmoskin-assets.mjs");
+        expect(provenance).toContain("Third-party visual material: none");
+        continue;
+      }
+
+      expect(entry.licenseId).toBe("LicenseRef-OpenChatGPTSkin-Original");
+      expect(theme.metadata?.homepage).toBe(
+        "https://github.com/u2bo/OpenChatGPTSkin.git",
+      );
       expect(license).toContain("Source SHA-256");
       expect(license).toContain("Background SHA-256");
       expect(license).toContain("Prompt:");

@@ -109,13 +109,16 @@ async function runBegin(
   };
 
   assertedStatus(
-    await dependencies.executeControl({ command: "launch", themeId: "future-idol-cyan" }),
+    await dependencies.executeControl({
+      command: "launch",
+      themeId: RUNTIME_BUILTIN_THEME_IDS[0],
+    }),
     "active",
-    "future-idol-cyan",
-    "future-idol-cyan",
+    RUNTIME_BUILTIN_THEME_IDS[0],
+    RUNTIME_BUILTIN_THEME_IDS[0],
   );
 
-  const appliedThemeIds = new Set<RuntimeBuiltinThemeId>(["future-idol-cyan"]);
+  const appliedThemeIds = new Set<RuntimeBuiltinThemeId>([RUNTIME_BUILTIN_THEME_IDS[0]]);
   const switches: RuntimeAcceptanceEvidence["switches"] = [];
   for (const [source, target] of ACCEPTANCE_SWITCH_EDGES) {
     const status = await dependencies.executeControl({ command: "status" });
@@ -131,7 +134,7 @@ async function runBegin(
   }
 
   const activeBeforePause = ACCEPTANCE_SWITCH_EDGES.at(-1)![1];
-  const pausedTheme = "glacier-aurora" as const;
+  const pausedTheme = RUNTIME_BUILTIN_THEME_IDS.at(-1)!;
   assertedStatus(await timed({ command: "pause" }), "paused", activeBeforePause, null);
   assertedStatus(await timed({ command: "switch", themeId: pausedTheme }), "paused", pausedTheme, null);
   assertedStatus(await timed({ command: "resume" }), "active", pausedTheme, pausedTheme);

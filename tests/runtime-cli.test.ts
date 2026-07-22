@@ -83,6 +83,8 @@ describe("Runtime CLI arguments", () => {
       .toEqual({ kind: "launch", themeId: "mountain-mist" });
     expect(parseRuntimeArguments(["switch", "--theme", "glacier-aurora"]))
       .toEqual({ kind: "switch", themeId: "glacier-aurora" });
+    expect(parseRuntimeArguments(["launch", "--theme", "jinmo-midnight"]))
+      .toEqual({ kind: "launch", themeId: "jinmo-midnight" });
     expect(parseRuntimeArguments([
       "switch",
       "--theme",
@@ -111,7 +113,7 @@ describe("Runtime CLI arguments", () => {
     ]) expect(() => parseRuntimeArguments(args)).toThrow();
   });
 
-  it("lists only the four ready built-ins without starting a Controller", async () => {
+  it("lists the ready catalog built-ins without starting a Controller", async () => {
     const dependencies = fakeCliDependencies();
     const output: string[] = [];
 
@@ -122,9 +124,10 @@ describe("Runtime CLI arguments", () => {
     expect(JSON.parse(output.join(""))).toMatchObject({
       themes: [
         { id: "future-idol-cyan" },
-        { id: "rose-carpet-star" },
-        { id: "mountain-mist" },
         { id: "glacier-aurora" },
+        { id: "jinmo-midnight" },
+        { id: "mountain-mist" },
+        { id: "rose-carpet-star" },
       ],
     });
     expect(dependencies.startController).not.toHaveBeenCalled();

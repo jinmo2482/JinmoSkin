@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "themeId": "jinmo-midnight",
+  "themeVersion": "1.0.0",
+  "files": {
+    "theme.json": {
+      "bytes": 3507,
+      "sha256": "9443edab4dec005437f0b9ee6930a86e10cf919ae2cf04c4727a167f51f6599b"
+    },
+    "assets/background.webp": {
+      "bytes": 211480,
+      "sha256": "f3d5aee00a6f1c59f17e958a6efe475813ed1e51f3f887c3fefb3b1a80c9a9aa"
+    },
+    "preview.webp": {
+      "bytes": 101290,
+      "sha256": "8dd16c7d6ebe72f11a343d6ee6c16ec7a50d1d7ee6293d8a9c3f9d93f1a895e9"
+    }
+  }
+}

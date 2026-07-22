@@ -122,7 +122,12 @@ export function createOcskinFiles(
 }
 
 export function packTheme(bundle: ValidatedThemeBundle): Uint8Array {
-  const packed = zipSync(Object.fromEntries(createOcskinFiles(bundle)), { level: 9 });
+  const packed = zipSync(Object.fromEntries(createOcskinFiles(bundle)), {
+    level: 9,
+    // ZIP stores local calendar fields. Constructing the epoch in local time
+    // keeps archive bytes identical across build dates and time zones.
+    mtime: new Date(1980, 0, 1, 0, 0, 0, 0),
+  });
   if (packed.length > OCSKIN_MAX_ARCHIVE_BYTES) {
     throw new ThemeValidationError("PACKAGE_TOO_LARGE", "archive exceeds 32 MB");
   }

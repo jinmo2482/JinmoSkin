@@ -201,15 +201,17 @@ describe("Runtime acceptance evidence", () => {
     }
   });
 
-  it("records all four themes and all 12 directed switch pairs", async () => {
+  it("records every built-in and every directed switch pair", async () => {
     const fixture = acceptanceFixture();
     const result = await runRuntimeAcceptance({ kind: "begin" }, fixture.dependencies);
 
     expect(result.phase).toBe("awaiting-exit");
     expect(fixture.appliedThemeIds()).toEqual(expect.arrayContaining([
-      "future-idol-cyan", "rose-carpet-star", "mountain-mist", "glacier-aurora",
+      ...RUNTIME_BUILTIN_THEME_IDS,
     ]));
-    expect(fixture.switchEdges()).toHaveLength(12);
+    expect(fixture.switchEdges()).toHaveLength(
+      RUNTIME_BUILTIN_THEME_IDS.length * (RUNTIME_BUILTIN_THEME_IDS.length - 1),
+    );
     expect(fixture.lastCommand()).toBe("restore");
   });
 
