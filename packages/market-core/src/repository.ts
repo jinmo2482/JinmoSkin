@@ -14,6 +14,8 @@ import type {
 import { MarketDatabase } from "./database.js";
 import { MarketError } from "./errors.js";
 
+export const MARKET_MAX_VERSIONS_PER_THEME = 32;
+
 export interface ThemeRow {
   readonly id: string;
   readonly themeId: string;
@@ -257,6 +259,16 @@ export class MarketRepository {
       }
       if (this.findVersionByArchiveHash(record.archiveSha256)) {
         throw new MarketError("THEME_ARCHIVE_EXISTS", "theme archive already exists", 409);
+      }
+      const versionCount = integerValue(this.database.connection.prepare(
+        "SELECT COUNT(*) AS count FROM theme_versions WHERE theme_fk = ?",
+      ).get(theme.id)?.count, "theme_versions.count");
+      if (versionCount >= MARKET_MAX_VERSIONS_PER_THEME) {
+        throw new MarketError(
+          "THEME_VERSION_LIMIT",
+          `a theme may contain at most ${MARKET_MAX_VERSIONS_PER_THEME} versions`,
+          409,
+        );
       }
       this.database.connection.prepare(`
         INSERT INTO theme_versions(

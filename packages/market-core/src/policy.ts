@@ -2,11 +2,15 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 import { z } from "zod";
-import type { ValidatedThemeBundle } from "@open-chatgpt-skin/theme-core";
+import {
+  createOcskinFiles,
+  type ValidatedThemeBundle,
+} from "@open-chatgpt-skin/theme-core";
 import type { ValidationSummary } from "./contracts.js";
 import { MarketError } from "./errors.js";
 
 const MARKET_MAX_IMAGE_PIXELS = 25_000_000;
+const MARKET_MAX_VERSION_BYTES = 64;
 const NON_DISTRIBUTABLE = new Set([
   "blocked",
   "upstream-fixture",
@@ -101,6 +105,14 @@ export async function validateMarketBundle(
       "MARKET_THEME_NOT_PUBLIC",
     );
   }
+  if (Buffer.byteLength(theme.version, "utf8") > MARKET_MAX_VERSION_BYTES) {
+    throw new MarketError(
+      "MARKET_VERSION_INVALID",
+      "theme version is too long for market storage",
+      422,
+      "MARKET_VERSION_INVALID",
+    );
+  }
   if (!theme.rights.licenseId.trim() || !theme.rights.attribution?.trim()) {
     throw new MarketError(
       "MARKET_RIGHTS_DECLARATION_REQUIRED",
@@ -137,17 +149,19 @@ export async function validateMarketBundle(
   }
 
   const forbiddenHashes = options.forbiddenAssetHashes ?? new Set<string>();
-  const normalizedFiles: Record<string, { bytes: number; sha256: string }> = {};
-  for (const [name, bytes] of [...bundle.files].sort(([left], [right]) => left.localeCompare(right))) {
-    const fileHash = sha256(bytes);
-    if (forbiddenHashes.has(fileHash)) {
+  for (const bytes of createOcskinFiles(bundle).values()) {
+    if (forbiddenHashes.has(sha256(bytes))) {
       throw new MarketError(
         "MARKET_ASSET_BLOCKED",
-        "theme contains an asset excluded by the commercial distribution policy",
+        "theme contains content excluded by the commercial distribution policy",
         422,
         "MARKET_ASSET_BLOCKED",
       );
     }
+  }
+  const normalizedFiles: Record<string, { bytes: number; sha256: string }> = {};
+  for (const [name, bytes] of [...bundle.files].sort(([left], [right]) => left.localeCompare(right))) {
+    const fileHash = sha256(bytes);
     if (!name.toLowerCase().endsWith(".woff2")) await fullyDecodeImage(name, bytes);
     normalizedFiles[name] = { bytes: bytes.byteLength, sha256: fileHash };
   }
