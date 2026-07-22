@@ -1,11 +1,15 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { isAbsolute } from "node:path";
 
-const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+const npmCli = process.env.npm_execpath;
+if (!npmCli || !isAbsolute(npmCli)) {
+  throw new Error("market:dev must be launched through npm with an absolute npm_execpath");
+}
 const children: ChildProcess[] = [];
 let stopping = false;
 
 function start(workspace: string): ChildProcess {
-  const child = spawn(npm, ["run", "dev", "-w", workspace], {
+  const child = spawn(process.execPath, [npmCli, "run", "dev", "-w", workspace], {
     env: process.env,
     stdio: "inherit",
     windowsHide: true,
