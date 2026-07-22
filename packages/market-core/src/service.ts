@@ -317,6 +317,15 @@ export class MarketService {
           ? error
           : new MarketError("UPLOAD_RESPONSE_FAILED", "uploaded theme could not be read back", 500);
       }
+      if (error instanceof MarketError && error.code === "STORAGE_MOVE_ROLLBACK_FAILED") {
+        // Keep the durable intent. Startup recovery owns any final object whose
+        // live rollback could not establish a trustworthy location.
+        throw new MarketError(
+          "UPLOAD_ROLLBACK_FAILED",
+          "upload storage rollback requires startup recovery",
+          500,
+        );
+      }
       const cleanupErrors: unknown[] = [];
       if (previewMoved && previewRelative) {
         await this.storage.removeObject(previewRelative).catch((cleanupError) => cleanupErrors.push(cleanupError));
@@ -335,7 +344,15 @@ export class MarketService {
       if (error instanceof MarketError) throw error;
       throw new MarketError("UPLOAD_FAILED", "theme upload could not be completed", 500);
     } finally {
-      await this.storage.cleanupStaging(upload.directory).catch(() => undefined);
+      try {
+        await this.storage.cleanupStaging(upload.directory);
+      } catch {
+        throw new MarketError(
+          "STAGING_CLEANUP_FAILED",
+          "upload staging cleanup failed and requires startup recovery",
+          500,
+        );
+      }
     }
   }
 
@@ -462,6 +479,15 @@ export class MarketService {
         throw new MarketError(
           "DELETE_CLEANUP_PENDING",
           "draft was deleted but trash cleanup is pending recovery",
+          500,
+        );
+      }
+      if (error instanceof MarketError && error.code === "STORAGE_MOVE_ROLLBACK_FAILED") {
+        // The DB row still exists and the intent describes both possible
+        // locations. Do not remove trash or the intent before startup recovery.
+        throw new MarketError(
+          "DELETE_ROLLBACK_FAILED",
+          "draft deletion storage rollback requires startup recovery",
           500,
         );
       }

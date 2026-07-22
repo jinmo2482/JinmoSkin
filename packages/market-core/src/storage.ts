@@ -20,6 +20,7 @@ export type StorageMoveKind = "archive" | "preview" | "trash" | "restore";
 
 export interface MarketStorageHooks {
   readonly beforeMove?: (kind: StorageMoveKind) => void | Promise<void>;
+  readonly beforeCleanupStaging?: () => void | Promise<void>;
 }
 
 export interface MarketStorageOptions {
@@ -59,6 +60,67 @@ function isWithin(root: string, candidate: string): boolean {
   const pathFromRoot = relative(root, candidate);
   return pathFromRoot === "" ||
     (!pathFromRoot.startsWith(`..${sep}`) && pathFromRoot !== ".." && !isAbsolute(pathFromRoot));
+}
+
+function fileSystemErrorCode(error: unknown): string | undefined {
+  return error instanceof Error && "code" in error && typeof error.code === "string"
+    ? error.code
+    : undefined;
+}
+
+async function syncDirectoryChain(directory: string, anchor: string): Promise<void> {
+  // Windows does not permit opening directories this way. Production is Linux;
+  // there, failing a directory fsync must fail the mutation before its DB commit.
+  if (process.platform === "win32") return;
+  let current = resolve(directory);
+  const root = resolve(anchor);
+  if (!isWithin(root, current)) {
+    throw new MarketError("STORAGE_PATH_UNSAFE", "directory sync path is unsafe", 500);
+  }
+  while (true) {
+    let handle: Awaited<ReturnType<typeof open>> | undefined;
+    try {
+      handle = await open(current, "r");
+      await handle.sync();
+    } catch (error) {
+      // Recovery may remove an object whose nested destination directory was
+      // never created. Its existing ancestors still need to be synchronized.
+      if (fileSystemErrorCode(error) !== "ENOENT") throw error;
+    } finally {
+      await handle?.close().catch(() => undefined);
+    }
+    if (current === root) return;
+    current = dirname(current);
+  }
+}
+
+async function durableRename(
+  source: string,
+  destination: string,
+  sourceAnchor: string,
+  destinationAnchor: string,
+): Promise<void> {
+  let renamed = false;
+  try {
+    await rename(source, destination);
+    renamed = true;
+    await syncDirectoryChain(dirname(destination), destinationAnchor);
+    await syncDirectoryChain(dirname(source), sourceAnchor);
+  } catch (error) {
+    if (!renamed) throw error;
+    try {
+      await rename(destination, source);
+      await syncDirectoryChain(dirname(source), sourceAnchor);
+      await syncDirectoryChain(dirname(destination), destinationAnchor);
+    } catch {
+      throw new MarketError(
+        "STORAGE_MOVE_ROLLBACK_FAILED",
+        "storage move durability failed and rollback requires startup recovery",
+        500,
+      );
+    }
+    throw error;
+  }
 }
 
 export class MarketStorage {
@@ -230,7 +292,7 @@ export class MarketStorage {
     // Set the final permissions while the file is still protected by the
     // 0700 staging directory. The subsequent rename is the only commit point.
     await chmod(sourcePath, 0o640);
-    await rename(sourcePath, destination);
+    await durableRename(sourcePath, destination, this.stagingRoot, this.root);
   }
 
   async verifyObject(
@@ -277,7 +339,9 @@ export class MarketStorage {
   }
 
   async removeObject(relativePath: string): Promise<void> {
-    await rm(this.resolveObjectPath(relativePath), { force: true });
+    const target = this.resolveObjectPath(relativePath);
+    await rm(target, { force: true });
+    await syncDirectoryChain(dirname(target), this.root);
   }
 
   async moveObjectToTrash(relativePath: string, trashId: string): Promise<string> {
@@ -286,7 +350,7 @@ export class MarketStorage {
     const destination = this.resolveObjectPath(trashRelative);
     await mkdir(dirname(destination), { recursive: true, mode: 0o700 });
     await this.#hooks.beforeMove?.("trash");
-    await rename(source, destination);
+    await durableRename(source, destination, this.root, this.root);
     return trashRelative;
   }
 
@@ -295,7 +359,7 @@ export class MarketStorage {
     const destination = this.resolveObjectPath(objectRelative);
     await mkdir(dirname(destination), { recursive: true, mode: 0o2750 });
     await this.#hooks.beforeMove?.("restore");
-    await rename(source, destination);
+    await durableRename(source, destination, this.root, this.root);
   }
 
   async removeTrash(trashId: string): Promise<void> {
@@ -307,6 +371,7 @@ export class MarketStorage {
       throw new MarketError("STORAGE_PATH_UNSAFE", "trash path is unsafe", 500);
     }
     await rm(target, { recursive: true, force: true });
+    await syncDirectoryChain(this.trashRoot, this.root);
   }
 
   async cleanupStaging(directory: string): Promise<void> {
@@ -314,7 +379,9 @@ export class MarketStorage {
     if (!isWithin(this.stagingRoot, target) || target === this.stagingRoot) {
       throw new MarketError("STORAGE_PATH_UNSAFE", "staging cleanup path is unsafe", 500);
     }
+    await this.#hooks.beforeCleanupStaging?.();
     await rm(target, { recursive: true, force: true });
+    await syncDirectoryChain(this.stagingRoot, this.root);
   }
 
   async cleanupAllStaging(): Promise<void> {
