@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { parseHTML } from "linkedom";
 import { describe, expect, it } from "vitest";
 import {
+  applyExpression,
   CurrentCodexAdapter,
   waitForCompatibleAdapter,
   type CdpRuntimeClient,
@@ -9,6 +10,7 @@ import {
 
 interface ClientOptions {
   readonly backgroundDecodeFails?: boolean;
+  readonly sensitiveTextSelectors?: readonly string[];
   readonly mutationController?: {
     flush?: () => void;
     disconnectCalls?: number;
@@ -99,6 +101,16 @@ function clientFor(
       },
     });
   }
+  for (const selector of options.sensitiveTextSelectors ?? []) {
+    for (const node of document.querySelectorAll<HTMLElement>(selector)) {
+      Object.defineProperty(node, "textContent", {
+        configurable: true,
+        get: () => {
+          throw new Error("sensitive DOM text was read");
+        },
+      });
+    }
+  }
 
   return {
     evaluate: async <T>(expression: string) => Function(
@@ -159,6 +171,33 @@ function compiledTheme() {
 }
 
 describe("CurrentCodexAdapter", () => {
+  it("does not inspect account, chat, task, or main content text to find the avatar", async () => {
+    const html = (await readFile("tests/fixtures/runtime/codex-page.html", "utf8"))
+      .replace(
+        '<section id="native-marker" data-native-marker="true">Native marker</section>',
+        '<section id="private-chat-message">private chat payload</section>' +
+        '<section id="private-task-content">private task payload</section>' +
+        '<section id="native-marker" data-native-marker="true">Native marker</section>',
+      );
+    const client = clientFor("https://chatgpt.com/codex", html, {
+      sensitiveTextSelectors: [
+        "#native-account-button",
+        "main h1",
+        "#private-chat-message",
+        "#private-task-content",
+      ],
+    });
+    const adapter = new CurrentCodexAdapter(client);
+
+    await adapter.apply(compiledTheme());
+
+    expect(await client.evaluate<number>(
+      'document.querySelectorAll(\'[data-open-chatgpt-skin-surface="profile-avatar"]\').length',
+    )).toBe(1);
+    expect(applyExpression(compiledTheme())).not.toContain("node.textContent ||");
+    await adapter.remove();
+  });
+
   it("applies unique non-interactive markers and removes only its own nodes", async () => {
     const html = await readFile("tests/fixtures/runtime/codex-page.html", "utf8");
     const client = clientFor("https://chatgpt.com/codex", html);

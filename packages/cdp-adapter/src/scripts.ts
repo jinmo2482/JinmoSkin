@@ -99,7 +99,6 @@ const SETTINGS_PAGE_DETECTION_EXPRESSION = `(() => {
       node.getAttribute("role") || "",
       node.getAttribute("aria-label") || "",
       node.getAttribute("data-testid") || "",
-      String(node.textContent || "").slice(0, 120),
     ].join(" ")));
   return settingsPath || settingsNavigation || mainSemantic;
 })()`;
@@ -364,9 +363,11 @@ export function applyExpression(theme: CompiledTheme): string {
           node,
           rect: node.getBoundingClientRect(),
           semantic: /(?:account|profile|user|avatar|settings|账户|个人|头像|用户)/i.test([
+            node.id,
             node.getAttribute("aria-label") || "",
             node.getAttribute("data-testid") || "",
-            String(node.textContent || "").slice(0, 80)
+            node.getAttribute("name") || "",
+            node.getAttribute("title") || "",
           ].join(" "))
         }))
         .sort((left, right) => Number(right.semantic) - Number(left.semantic) ||
