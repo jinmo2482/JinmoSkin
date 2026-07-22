@@ -483,6 +483,16 @@ export function createMarketApp(options: CreateMarketAppOptions): FastifyInstanc
   };
   const writeGuards = [requireOrigin, requireAdmin, requireCsrf];
 
+  app.addHook("preValidation", async (request) => {
+    const route = request.routeOptions.url;
+    if (!route?.startsWith("/api/") || route === "/api/themes") return;
+    parseInput(
+      emptyObjectSchema,
+      request.query,
+      route.startsWith("/api/admin") ? "ADMIN_QUERY_INVALID" : "REQUEST_QUERY_INVALID",
+    );
+  });
+
   app.get("/api/health", async (_request, reply): Promise<HealthStatus> => {
     const health = await service.health();
     const ready = health.database && health.storage;
