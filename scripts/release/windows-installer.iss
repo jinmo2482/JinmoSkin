@@ -7,18 +7,28 @@
 #ifndef OutputDirectory
   #error OutputDirectory must be provided with /DOutputDirectory=path
 #endif
+#ifndef ProductName
+  #error ProductName must be provided with /DProductName=name
+#endif
+#ifndef AppPublisher
+  #error AppPublisher must be provided with /DAppPublisher=name
+#endif
+#ifndef AppPublisherUrl
+  #error AppPublisherUrl must be provided with /DAppPublisherUrl=url
+#endif
+#ifndef AppSupportUrl
+  #error AppSupportUrl must be provided with /DAppSupportUrl=url
+#endif
 
 #define AppName "OpenChatGPTSkin"
-#define AppPublisher "OpenChatGPTSkin Contributors"
-#define AppUrl "https://github.com/u2bo/OpenChatGPTSkin"
 
 [Setup]
 AppId={{A7E2825E-2E95-4AF1-B0B7-CC5D7482AF36}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
-AppPublisherURL={#AppUrl}
-AppSupportURL={#AppUrl}/issues
+AppPublisherURL={#AppPublisherUrl}
+AppSupportURL={#AppSupportUrl}
 DefaultDirName={localappdata}\Programs\OpenChatGPTSkin
 DefaultGroupName=OpenChatGPTSkin
 DisableProgramGroupPage=yes
@@ -43,7 +53,7 @@ Name: "{group}\OpenChatGPTSkin"; Filename: "{app}\OpenChatGPTSkin.cmd"; WorkingD
 Name: "{group}\卸载 OpenChatGPTSkin"; Filename: "{uninstallexe}"
 
 [Run]
-Filename: "{app}\OpenChatGPTSkin.cmd"; Description: "启动 OpenChatGPTSkin"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\OpenChatGPTSkin.cmd"; Description: "启动 {#ProductName}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -67,7 +77,7 @@ begin
 
   if not DelTree(DataRoot, True, True, True) then
     MsgBox(
-      '个人数据未能全部删除。请关闭 OpenChatGPTSkin 和 Codex 后，手动删除：' + #13#10 + DataRoot,
+      '个人数据未能全部删除。请关闭 {#ProductName} 和 Codex 后，手动删除：' + #13#10 + DataRoot,
       mbError,
       MB_OK
     );

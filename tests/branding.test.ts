@@ -56,4 +56,24 @@ describe("JinmoSkin user-facing branding", () => {
     expect(preferences).toContain('"open-chatgpt-skin:studio-preferences:v1"');
     expect(installer).toContain("AppId={{A7E2825E-2E95-4AF1-B0B7-CC5D7482AF36}");
   });
+
+  it("uses JinmoSkin URLs and copy in compatibility-preserving installer metadata", async () => {
+    const [installer, builder] = await Promise.all([
+      source("scripts/release/windows-installer.iss"),
+      source("scripts/release/build-windows-installer.ps1"),
+    ]);
+
+    expect(installer).toContain('#define AppName "OpenChatGPTSkin"');
+    expect(installer).toContain('Description: "启动 {#ProductName}"');
+    expect(builder).toContain("packages\\product-identity\\dist\\index.js");
+    expect(builder).toContain("PRODUCT_IDENTITY");
+    expect(builder).toContain('"/DProductName=$($identity.productName)"');
+    expect(builder).toContain('"/DAppPublisherUrl=$($identity.websiteUrl)"');
+    expect(builder).toContain('"/DAppSupportUrl=$($identity.supportUrl)"');
+    expect(PRODUCT_IDENTITY.websiteUrl).toBe("https://codexskin.jinmotech.com");
+    expect(PRODUCT_IDENTITY.supportUrl).toBe(
+      "https://github.com/jinmo2482/JinmoSkin/issues",
+    );
+    expect(installer).not.toContain("https://github.com/u2bo/OpenChatGPTSkin/issues");
+  });
 });
