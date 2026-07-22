@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "lib": ["ES2022"]
+  },
+  "references": [
+    { "path": "../theme-schema" },
+    { "path": "../theme-core" }
+  ],
+  "include": ["src/**/*.ts"]
+}
