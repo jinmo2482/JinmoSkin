@@ -1,6 +1,10 @@
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { parseThemeDocument, type ThemeDocument } from "@open-chatgpt-skin/theme-schema";
+import {
+  parseThemeDocument,
+  themeAssetPaths,
+  type ThemeDocument,
+} from "@open-chatgpt-skin/theme-schema";
 import {
   THEME_MAX_FONT_BYTES,
   THEME_MAX_IMAGE_BYTES,
@@ -15,15 +19,6 @@ export class ThemeDirectoryError extends Error {
     super(message);
     this.name = "ThemeDirectoryError";
   }
-}
-
-function referencedPaths(theme: ThemeDocument): string[] {
-  return [
-    theme.assets.background,
-    theme.assets.portrait,
-    ...Object.values(theme.assets.decorations ?? {}),
-    ...Object.values(theme.assets.fonts ?? {}),
-  ].filter((value): value is string => Boolean(value));
 }
 
 async function readBoundedFile(
@@ -41,6 +36,28 @@ async function readBoundedFile(
   return readFile(path);
 }
 
+async function readDeclaredAsset(
+  directory: string,
+  name: string,
+): Promise<Uint8Array> {
+  const isFont = name.toLowerCase().endsWith(".woff2");
+  try {
+    return await readBoundedFile(
+      join(directory, ...name.split("/")),
+      isFont ? THEME_MAX_FONT_BYTES : THEME_MAX_IMAGE_BYTES,
+      isFont ? "FONT_TOO_LARGE" : "IMAGE_TOO_LARGE",
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new ThemeValidationError(
+        "ASSET_MISSING",
+        `missing declared asset: ${name}`,
+      );
+    }
+    throw error;
+  }
+}
+
 export async function loadThemeDirectory(directory: string): Promise<ValidatedThemeBundle> {
   const themeText = await readFile(join(directory, "theme.json"), "utf8");
   let theme: ThemeDocument;
@@ -54,13 +71,10 @@ export async function loadThemeDirectory(directory: string): Promise<ValidatedTh
   }
 
   const files = new Map<string, Uint8Array>();
-  for (const name of referencedPaths(theme)) {
-    const isFont = name.toLowerCase().endsWith(".woff2");
-    files.set(name, await readBoundedFile(
-      join(directory, ...name.split("/")),
-      isFont ? THEME_MAX_FONT_BYTES : THEME_MAX_IMAGE_BYTES,
-      isFont ? "FONT_TOO_LARGE" : "IMAGE_TOO_LARGE",
-    ));
+  // themeAssetPaths is the schema-owned, de-duplicated inventory for every
+  // local resource slot, including v3 profile and suggestion imagery.
+  for (const name of themeAssetPaths(theme)) {
+    files.set(name, await readDeclaredAsset(directory, name));
   }
 
   try {
