@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">JinmoSkin layered contour mark</title>
+  <desc id="desc">Three original nested contour strokes representing adaptable visual layers.</desc>
+  <g fill="none" stroke="#020611" stroke-opacity="0.36" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 16)">
+    <path d="M230 220H740V470C740 660 640 790 450 790H250" stroke-width="86" />
+    <path d="M310 340H620V475C620 570 570 650 470 650H330" stroke-width="70" />
+    <path d="M390 455H510V485C510 515 495 535 465 535H410" stroke-width="54" />
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M230 220H740V470C740 660 640 790 450 790H250" stroke="#52e6d8" stroke-width="78" />
+  <path d="M310 340H620V475C620 570 570 650 470 650H330" stroke="#779bff" stroke-width="62" />
+  <path d="M390 455H510V485C510 515 495 535 465 535H410" stroke="#b48cff" stroke-width="46" />
+  </g>
+</svg>
