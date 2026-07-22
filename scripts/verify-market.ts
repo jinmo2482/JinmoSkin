@@ -45,6 +45,10 @@ for (const path of await filesUnder(sourceRoot)) {
   if (/url\(\s*["']?https?:/i.test(content) || /@import\s+["']?https?:/i.test(content)) {
     throw new Error(`external CSS resource found in ${relative(repositoryRoot, path)}`);
   }
+  if (/<(?:script|img|source|link)\b[^>]*(?:src|href)\s*=\s*(?:["']https?:|\{\s*["']https?:)/i
+    .test(content) || /\bfetch\s*\(\s*["']https?:/i.test(content)) {
+    throw new Error(`external browser resource found in ${relative(repositoryRoot, path)}`);
+  }
 }
 
 const allowedMediaHashes = new Set(policy.files
