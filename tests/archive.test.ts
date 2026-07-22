@@ -140,7 +140,9 @@ describe("ocskin archive", () => {
       .rejects.toMatchObject({ code: "PACKAGE_TOO_LARGE" });
 
     const expandedBomb = zipSync({
-      "assets/oversized.png": new Uint8Array(32 * MB + 1),
+      "assets/one.png": new Uint8Array(11 * MB),
+      "assets/two.png": new Uint8Array(11 * MB),
+      "assets/three.png": new Uint8Array(11 * MB),
     }, { level: 9 });
     await expect(unpackTheme(expandedBomb))
       .rejects.toMatchObject({ code: "PACKAGE_EXPANDED_TOO_LARGE" });

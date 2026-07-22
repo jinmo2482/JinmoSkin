@@ -99,7 +99,6 @@ const SETTINGS_PAGE_DETECTION_EXPRESSION = `(() => {
       node.getAttribute("role") || "",
       node.getAttribute("aria-label") || "",
       node.getAttribute("data-testid") || "",
-      String(node.textContent || "").slice(0, 120),
     ].join(" ")));
   return settingsPath || settingsNavigation || mainSemantic;
 })()`;
@@ -253,7 +252,9 @@ export function applyExpression(theme: CompiledTheme): string {
         if (connected) records.push(record);
         else detachShadowThemeRecord(record);
       }
+      window[shadowSheetsKey] = records;
       const roots = new Set(records.map((record) => record.root));
+      const transactionRecords = [];
       const attach = (host, kind) => {
         const root = host?.shadowRoot;
         if (!root || roots.has(root)) return;
@@ -263,23 +264,41 @@ export function applyExpression(theme: CompiledTheme): string {
           root.adoptedStyleSheets !== undefined;
         if (canAdopt) {
           const sheet = new window.CSSStyleSheet();
+          const record = { host, root, sheet, kind };
+          transactionRecords.push(record);
           sheet.replaceSync(css);
           root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-          records.push({ host, root, sheet, kind });
         } else {
           const node = document.createElement("style");
           node.dataset.openChatgptSkinShadow = kind;
           node.textContent = css;
+          const record = { host, root, node, kind };
+          transactionRecords.push(record);
           root.append(node);
-          records.push({ host, root, node, kind });
         }
+        const record = transactionRecords[transactionRecords.length - 1];
+        const attached = record.sheet
+          ? Array.from(root.adoptedStyleSheets).includes(record.sheet)
+          : record.node?.parentNode === root;
+        if (!host.isConnected || host.shadowRoot !== root || !attached) {
+          throw new Error("shadow theme host changed during injection");
+        }
+        records.push(record);
         roots.add(root);
       };
-      for (const host of document.querySelectorAll("diffs-container")) {
-        attach(host, "diffs");
-      }
-      for (const host of document.querySelectorAll("file-tree-container")) {
-        attach(host, "tree");
+      try {
+        for (const host of document.querySelectorAll("diffs-container")) {
+          attach(host, "diffs");
+        }
+        for (const host of document.querySelectorAll("file-tree-container")) {
+          attach(host, "tree");
+        }
+      } catch (error) {
+        for (const record of transactionRecords) detachShadowThemeRecord(record);
+        window[shadowSheetsKey] = records.filter((record) =>
+          !transactionRecords.includes(record)
+        );
+        throw error;
       }
       window[shadowSheetsKey] = records;
     };
@@ -364,9 +383,11 @@ export function applyExpression(theme: CompiledTheme): string {
           node,
           rect: node.getBoundingClientRect(),
           semantic: /(?:account|profile|user|avatar|settings|账户|个人|头像|用户)/i.test([
+            node.id,
             node.getAttribute("aria-label") || "",
             node.getAttribute("data-testid") || "",
-            String(node.textContent || "").slice(0, 80)
+            node.getAttribute("name") || "",
+            node.getAttribute("title") || "",
           ].join(" "))
         }))
         .sort((left, right) => Number(right.semantic) - Number(left.semantic) ||

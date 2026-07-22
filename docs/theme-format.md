@@ -123,8 +123,10 @@ The manifest records `schemaVersion`, `themeId`, `themeVersion`, and the exact s
 | WOFF2 font | 5 MB each | `wOF2` magic bytes |
 | compressed `.ocskin` archive | 32 MB | checked before decompression |
 | expanded package including JSON | 32 MB | streaming cumulative limit |
+| ZIP entries | 64 | central-directory preflight before decompression |
+| `theme.json` / `manifest.json` | 256 KB each | central-directory size preflight |
 
-PNG, JPEG, WebP, and WOFF2 signatures are checked; changing an executable's extension does not make it a valid asset. Archive entries are streamed into memory under the expanded-size ceiling and are never extracted by trusting ZIP paths or link metadata.
+PNG, JPEG, WebP, and WOFF2 signatures are checked; changing an executable's extension does not make it a valid asset. Archive entries are streamed into memory under the expanded-size ceiling and are never extracted by trusting ZIP paths or link metadata. The 64-entry ceiling is based on the maximum useful v3 structure: 25 distinct media paths (background, portrait, profile avatar, four suggestion images, sixteen decoration images, and two fonts), plus `theme.json`, `manifest.json`, and `preview.webp`, for 28 entries. The remaining headroom allows compatible schema growth while rejecting tiny-entry floods. Explicit directory entries, symbolic links, encrypted entries, unsupported compression, multi-disk/Zip64 structures, and central/local directory disagreement fail before file contents are accepted.
 
 ## Catalog behavior
 
@@ -165,6 +167,6 @@ Asset and rights errors include `THEME_SCHEMA_INVALID`, `RIGHTS_ATTRIBUTION_REQU
 
 Storage errors include `THEME_REF_INVALID`, `THEME_VERSION_CONFLICT`, `THEME_STATE_INVALID`, `STORED_THEME_INVALID`, `STORED_THEME_IDENTITY_MISMATCH`, and `ROLLBACK_UNAVAILABLE`.
 
-Archive errors include `PACKAGE_EXPANDED_TOO_LARGE`, `ARCHIVE_ENTRY_UNSAFE`, `ARCHIVE_ENTRY_DUPLICATE`, `ARCHIVE_ENTRY_UNSUPPORTED`, `ARCHIVE_ENTRY_SIZE_INVALID`, `ARCHIVE_ENTRY_TOO_LARGE`, `ARCHIVE_REQUIRED_FILE_MISSING`, `ARCHIVE_MANIFEST_INVALID`, `ARCHIVE_THEME_JSON_INVALID`, `ARCHIVE_MANIFEST_MISMATCH`, `ARCHIVE_HASH_MISMATCH`, and `ARCHIVE_IDENTITY_MISMATCH`.
+Archive errors include `PACKAGE_ENTRY_COUNT_EXCEEDED`, `PACKAGE_EXPANDED_TOO_LARGE`, `ARCHIVE_STRUCTURE_INVALID`, `ARCHIVE_ENTRY_COUNT_EXCEEDED`, `ARCHIVE_ENTRY_UNSAFE`, `ARCHIVE_ENTRY_DUPLICATE`, `ARCHIVE_DIRECTORY_ENTRY`, `ARCHIVE_ENTRY_SYMLINK`, `ARCHIVE_ENTRY_UNSUPPORTED`, `ARCHIVE_COMPRESSION_UNSUPPORTED`, `ARCHIVE_ENTRY_SIZE_INVALID`, `ARCHIVE_ENTRY_TOO_LARGE`, `ARCHIVE_REQUIRED_FILE_MISSING`, `ARCHIVE_MANIFEST_INVALID`, `ARCHIVE_THEME_JSON_INVALID`, `ARCHIVE_MANIFEST_MISMATCH`, `ARCHIVE_HASH_MISMATCH`, and `ARCHIVE_IDENTITY_MISMATCH`.
 
 Validation fails closed. The Foundation contains no Codex, CDP, API-key, authentication, WindowsApps, or project-code mutation logic.

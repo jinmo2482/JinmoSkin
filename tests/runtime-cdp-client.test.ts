@@ -6,6 +6,7 @@ import {
   CdpConnection,
   discoverBrowserWebSocket,
   discoverCdpTargets,
+  isAllowedCodexUrl,
   selectCodexTarget,
   waitForCompatibleCodexTarget,
   waitForCodexTarget,
@@ -166,6 +167,32 @@ afterEach(async () => {
   await Promise.all(fixtures.splice(0).map((fixture) => fixture.close()));
 });
 
+describe("Codex target URL policy", () => {
+  it.each([
+    "app://-/index.html",
+    "https://chatgpt.com/codex",
+    "https://chatgpt.com/codex/",
+    "https://chatgpt.com/codex/tasks/123?view=details",
+  ])("allows an evidenced Codex renderer URL: %s", (url) => {
+    expect(isAllowedCodexUrl(url)).toBe(true);
+  });
+
+  it.each([
+    "app://evil/index.html",
+    "app://-/other.html",
+    "app://-/index.html?initialRoute=%2Favatar-overlay",
+    "app://-/index.html#overlay",
+    "http://chatgpt.com/codex",
+    "https://chatgpt.com.evil.example/codex",
+    "https://user:password@chatgpt.com/codex",
+    "https://chatgpt.com:444/codex",
+    "https://chatgpt.com/not-codex",
+    "https://chatgpt.com/codex#spoofed",
+  ])("rejects a non-canonical or unsafe renderer URL: %s", (url) => {
+    expect(isAllowedCodexUrl(url)).toBe(false);
+  });
+});
+
 describe("bounded CDP discovery", () => {
   it("accepts only same-port loopback target WebSocket URLs", async () => {
     const fixture = await startFakeCdp({
@@ -209,7 +236,7 @@ describe("bounded CDP discovery", () => {
     expect(target.id).toBe("codex");
   });
 
-  it("selects the only DOM-compatible app target instead of guessing by URL", async () => {
+  it("ignores non-canonical auxiliary app targets", async () => {
     const fixture = await startFakeCdp({
       targets: [
         { id: "background", type: "page", url: "app://-/index.html?background=1" },
@@ -226,7 +253,7 @@ describe("bounded CDP discovery", () => {
     expect(target.id).toBe("codex");
   });
 
-  it("prefers the canonical app renderer over compatible quick-chat and avatar renderers", async () => {
+  it("selects the canonical app renderer when auxiliary renderers are also compatible", async () => {
     const fixture = await startFakeCdp({
       targets: [
         { id: "quick-chat", type: "page", url: "app://-/index.html?initialRoute=%2Fchatgpt%2Fquick-chat-prewarm" },
@@ -246,8 +273,8 @@ describe("bounded CDP discovery", () => {
   it("rejects when more than one app target has Codex DOM capabilities", async () => {
     const fixture = await startFakeCdp({
       targets: [
-        { id: "first", type: "page", url: "app://-/index.html?one=1" },
-        { id: "second", type: "page", url: "app://-/index.html?two=1" },
+        { id: "first", type: "page", url: "app://-/index.html" },
+        { id: "second", type: "page", url: "app://-/index.html" },
       ],
     });
 

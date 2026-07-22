@@ -33,10 +33,17 @@ function assertControlledImageDataUrls(theme: CompiledTheme): void {
 export function isAllowedCodexUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.protocol === "app:" ||
-      (url.protocol === "https:" &&
-        url.hostname === "chatgpt.com" &&
-        (url.pathname === "/codex" || url.pathname.startsWith("/codex/")));
+    if (url.username !== "" || url.password !== "" || url.port !== "" || url.hash !== "") {
+      return false;
+    }
+    if (url.protocol === "app:") {
+      return url.hostname === "-" &&
+        url.pathname === "/index.html" &&
+        url.search === "";
+    }
+    return url.protocol === "https:" &&
+      url.hostname === "chatgpt.com" &&
+      (url.pathname === "/codex" || url.pathname.startsWith("/codex/"));
   } catch {
     return false;
   }

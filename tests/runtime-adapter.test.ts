@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { parseHTML } from "linkedom";
 import { describe, expect, it } from "vitest";
 import {
+  applyExpression,
   CurrentCodexAdapter,
   waitForCompatibleAdapter,
   type CdpRuntimeClient,
@@ -9,6 +10,7 @@ import {
 
 interface ClientOptions {
   readonly backgroundDecodeFails?: boolean;
+  readonly sensitiveTextSelectors?: readonly string[];
   readonly mutationController?: {
     flush?: () => void;
     disconnectCalls?: number;
@@ -99,6 +101,16 @@ function clientFor(
       },
     });
   }
+  for (const selector of options.sensitiveTextSelectors ?? []) {
+    for (const node of document.querySelectorAll<HTMLElement>(selector)) {
+      Object.defineProperty(node, "textContent", {
+        configurable: true,
+        get: () => {
+          throw new Error("sensitive DOM text was read");
+        },
+      });
+    }
+  }
 
   return {
     evaluate: async <T>(expression: string) => Function(
@@ -159,6 +171,33 @@ function compiledTheme() {
 }
 
 describe("CurrentCodexAdapter", () => {
+  it("does not inspect account, chat, task, or main content text to find the avatar", async () => {
+    const html = (await readFile("tests/fixtures/runtime/codex-page.html", "utf8"))
+      .replace(
+        '<section id="native-marker" data-native-marker="true">Native marker</section>',
+        '<section id="private-chat-message">private chat payload</section>' +
+        '<section id="private-task-content">private task payload</section>' +
+        '<section id="native-marker" data-native-marker="true">Native marker</section>',
+      );
+    const client = clientFor("https://chatgpt.com/codex", html, {
+      sensitiveTextSelectors: [
+        "#native-account-button",
+        "main h1",
+        "#private-chat-message",
+        "#private-task-content",
+      ],
+    });
+    const adapter = new CurrentCodexAdapter(client);
+
+    await adapter.apply(compiledTheme());
+
+    expect(await client.evaluate<number>(
+      'document.querySelectorAll(\'[data-open-chatgpt-skin-surface="profile-avatar"]\').length',
+    )).toBe(1);
+    expect(applyExpression(compiledTheme())).not.toContain("node.textContent ||");
+    await adapter.remove();
+  });
+
   it("applies unique non-interactive markers and removes only its own nodes", async () => {
     const html = await readFile("tests/fixtures/runtime/codex-page.html", "utf8");
     const client = clientFor("https://chatgpt.com/codex", html);
@@ -591,6 +630,155 @@ describe("CurrentCodexAdapter", () => {
     )).reduce((count, host) => count + (
       host.shadowRoot?.querySelectorAll('style[data-open-chatgpt-skin-shadow]').length || 0
     ), 0))()`)).toBe(0);
+  });
+
+  it("rolls back the first shadow style when a second shadow append throws", async () => {
+    const html = await readFile("tests/fixtures/runtime/codex-task-page.html", "utf8");
+    const client = clientFor("https://chatgpt.com/codex/tasks/example", html);
+    const adapter = new CurrentCodexAdapter(client);
+    await client.evaluate(`(() => {
+      const review = document.querySelector("#native-review-pane");
+      for (const tagName of ["diffs-container", "file-tree-container"]) {
+        const host = document.createElement(tagName);
+        host.attachShadow({ mode: "open" });
+        review.append(host);
+      }
+      const failingRoot = document.querySelector("file-tree-container").shadowRoot;
+      Object.defineProperty(failingRoot, "append", {
+        value: () => { throw new Error("injected append failure"); }
+      });
+      return true;
+    })()`);
+
+    await expect(adapter.apply(compiledTheme()))
+      .rejects.toMatchObject({ code: "THEME_APPLY_FAILED" });
+
+    await expect(client.evaluate(`(() => ({
+      globalRecord: Boolean(window.__openChatgptSkinShadowSheets),
+      styleCount: Array.from(document.querySelectorAll(
+        "diffs-container,file-tree-container"
+      )).reduce((count, host) => count +
+        host.shadowRoot.querySelectorAll('style[data-open-chatgpt-skin-shadow]').length, 0)
+    }))()`)).resolves.toEqual({ globalRecord: false, styleCount: 0 });
+  });
+
+  it("leaves no shadow records when adoptedStyleSheets replaceSync throws", async () => {
+    const html = await readFile("tests/fixtures/runtime/codex-task-page.html", "utf8");
+    const client = clientFor("https://chatgpt.com/codex/tasks/example", html);
+    const adapter = new CurrentCodexAdapter(client);
+    await client.evaluate(`(() => {
+      Object.defineProperty(window, "CSSStyleSheet", {
+        configurable: true,
+        value: class TestStyleSheet {
+          replaceSync() { throw new Error("injected replaceSync failure"); }
+        }
+      });
+      const host = document.createElement("diffs-container");
+      const root = host.attachShadow({ mode: "open" });
+      root.adoptedStyleSheets = [];
+      document.querySelector("#native-review-pane").append(host);
+      return true;
+    })()`);
+
+    await expect(adapter.apply(compiledTheme()))
+      .rejects.toMatchObject({ code: "THEME_APPLY_FAILED" });
+
+    await expect(client.evaluate(`(() => ({
+      globalRecord: Boolean(window.__openChatgptSkinShadowSheets),
+      adoptedCount: document.querySelector("diffs-container")
+        .shadowRoot.adoptedStyleSheets.length
+    }))()`)).resolves.toEqual({ globalRecord: false, adoptedCount: 0 });
+  });
+
+  it("rolls back a shadow style when its host is removed during injection", async () => {
+    const html = await readFile("tests/fixtures/runtime/codex-task-page.html", "utf8");
+    const client = clientFor("https://chatgpt.com/codex/tasks/example", html);
+    const adapter = new CurrentCodexAdapter(client);
+    await client.evaluate(`(() => {
+      const host = document.createElement("diffs-container");
+      const root = host.attachShadow({ mode: "open" });
+      const append = root.append.bind(root);
+      Object.defineProperty(root, "append", {
+        value: (node) => {
+          append(node);
+          host.remove();
+        }
+      });
+      window.__testRemovedShadowRoot = root;
+      document.querySelector("#native-review-pane").append(host);
+      return true;
+    })()`);
+
+    await expect(adapter.apply(compiledTheme()))
+      .rejects.toMatchObject({ code: "THEME_APPLY_FAILED" });
+
+    await expect(client.evaluate(`(() => ({
+      globalRecord: Boolean(window.__openChatgptSkinShadowSheets),
+      styleCount: window.__testRemovedShadowRoot
+        .querySelectorAll('style[data-open-chatgpt-skin-shadow]').length
+    }))()`)).resolves.toEqual({ globalRecord: false, styleCount: 0 });
+  });
+
+  it("removes adopted sheets idempotently after a shadow host disappears", async () => {
+    const html = await readFile("tests/fixtures/runtime/codex-task-page.html", "utf8");
+    const client = clientFor("https://chatgpt.com/codex/tasks/example", html);
+    const adapter = new CurrentCodexAdapter(client);
+    await client.evaluate(`(() => {
+      Object.defineProperty(window, "CSSStyleSheet", {
+        configurable: true,
+        value: class TestStyleSheet { replaceSync(css) { this.css = css; } }
+      });
+      const host = document.createElement("diffs-container");
+      const root = host.attachShadow({ mode: "open" });
+      root.adoptedStyleSheets = [];
+      window.__testRemovedShadowRoot = root;
+      document.querySelector("#native-review-pane").append(host);
+      return true;
+    })()`);
+    await adapter.apply(compiledTheme());
+    await client.evaluate(`document.querySelector("diffs-container").remove()`);
+
+    await adapter.remove();
+    await adapter.remove();
+
+    await expect(client.evaluate(`(() => ({
+      globalRecord: Boolean(window.__openChatgptSkinShadowSheets),
+      adoptedCount: window.__testRemovedShadowRoot.adoptedStyleSheets.length
+    }))()`)).resolves.toEqual({ globalRecord: false, adoptedCount: 0 });
+  });
+
+  it("restores the official interface and shadow state after verification fails", async () => {
+    const html = await readFile("tests/fixtures/runtime/codex-task-page.html", "utf8");
+    const baseClient = clientFor("https://chatgpt.com/codex/tasks/example", html);
+    let sabotageVerification = true;
+    const client: CdpRuntimeClient = {
+      async evaluate<T>(expression: string): Promise<T> {
+        if (sabotageVerification && expression.includes("themeMarkers:")) {
+          sabotageVerification = false;
+          await baseClient.evaluate(
+            'document.querySelector(\'[data-open-chatgpt-skin="theme"]\').remove()',
+          );
+        }
+        return baseClient.evaluate<T>(expression);
+      },
+    };
+    const adapter = new CurrentCodexAdapter(client);
+    await baseClient.evaluate(`(() => {
+      const host = document.createElement("diffs-container");
+      host.attachShadow({ mode: "open" });
+      document.querySelector("#native-review-pane").append(host);
+      return true;
+    })()`);
+
+    await expect(adapter.apply(compiledTheme()))
+      .rejects.toMatchObject({ code: "THEME_VERIFY_FAILED" });
+
+    await expect(baseClient.evaluate(`(() => ({
+      globalRecord: Boolean(window.__openChatgptSkinShadowSheets),
+      styleCount: document.querySelector("diffs-container").shadowRoot
+        .querySelectorAll('style[data-open-chatgpt-skin-shadow]').length,
+      managedCount: document.querySelectorAll("[data-open-chatgpt-skin]").length
+    }))()`)).resolves.toEqual({ globalRecord: false, styleCount: 0, managedCount: 0 });
   });
 
   it("keeps the real sidebar and task composer selected when quick chat is open", async () => {
