@@ -1,4 +1,5 @@
 import { createConnection, type Socket } from "node:net";
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import { RuntimeError } from "../errors.js";
 import { CONTROL_MAX_FRAME_BYTES, decodeControlFrame, encodeControlFrame } from "./framing.js";
 import {
@@ -24,7 +25,7 @@ function unavailableError(): RuntimeError {
   return new RuntimeError(
     "RUNTIME_CONTROL_UNAVAILABLE",
     "Runtime control pipe is unavailable",
-    "Retry the OpenChatGPTSkin command.",
+    `Retry the ${PRODUCT_IDENTITY.productName} command.`,
   );
 }
 

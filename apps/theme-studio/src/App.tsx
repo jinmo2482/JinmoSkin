@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { House, Moon, Sun } from "@phosphor-icons/react";
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import {
   StudioError,
   type StudioBootstrap,
@@ -49,7 +50,7 @@ function runtimeLabel(
     if (status === "paused") return "Theme paused";
     if (status === "paused-incompatible") return "Theme paused (incompatible)";
     if (status === "recovery-required") return "Safe recovery required";
-    if (status === "restored-awaiting-exit") return "Waiting for ChatGPT to exit";
+    if (status === "restored-awaiting-exit") return "Waiting for Codex to exit";
     return `Runtime: ${status}`;
   }
   if (status === "stopped") return "Runtime 已停止";
@@ -57,7 +58,7 @@ function runtimeLabel(
   if (status === "paused") return "主题已暂停";
   if (status === "paused-incompatible") return "主题已暂停（需兼容主题）";
   if (status === "recovery-required") return "需要安全恢复";
-  if (status === "restored-awaiting-exit") return "等待 ChatGPT 正常退出";
+  if (status === "restored-awaiting-exit") return "等待 Codex 正常退出";
   return `Runtime：${status}`;
 }
 
@@ -279,7 +280,7 @@ export function ThemeStudioApp({
         throw new StudioError(
           "STUDIO_APPLY_FAILED",
           "主题存在未保存修改",
-          "请先点击“保存版本”，再应用到 ChatGPT。",
+          "请先点击“保存版本”，再应用到 Codex。",
         );
       }
       const input = { draftId: current.draftId, expectedRevision: current.revision };
@@ -306,7 +307,7 @@ export function ThemeStudioApp({
     void runOperation(async () => {
       const restored = await bridge.restoreRuntime();
       setRuntime(restored);
-      setNotice("已恢复 ChatGPT 原始皮肤，请正常退出 ChatGPT 完成清理。");
+      setNotice("已恢复 Codex 原始皮肤，请正常退出 Codex 完成清理。");
     }, "restore");
   }, [bridge, runOperation]);
 
@@ -468,7 +469,7 @@ export function ThemeStudioApp({
     <main className="studio-shell">
       <header className="studio-toolbar">
         <div className="studio-title">
-          <p>OPEN CHATGPT SKIN</p>
+          <p>{PRODUCT_IDENTITY.productName.toUpperCase()}</p>
           <h1>Theme Studio</h1>
           <span>{draft ? draft.theme.name : t.editorSubtitle}</span>
         </div>
@@ -544,7 +545,7 @@ export function ThemeStudioApp({
 
         <section aria-label={t.isolatedPreview} className="studio-preview">
           <div className="preview-toolbar">
-            <div><strong>{t.isolatedPreview}</strong><span>ChatGPT Desktop · {preferences.locale === "en" ? "Desktop" : "桌面"}</span></div>
+            <div><strong>{t.isolatedPreview}</strong><span>Codex Desktop · {preferences.locale === "en" ? "Desktop" : "桌面"}</span></div>
             <div className="preview-mode-switch" role="group" aria-label={preferences.locale === "en" ? "Preview page" : "预览页面"}>
               <button type="button" className={previewMode === "home" ? "active" : ""} onClick={() => setPreviewMode("home")}>{t.previewHome}</button>
               <button type="button" className={previewMode === "task" ? "active" : ""} onClick={() => setPreviewMode("task")}>{t.taskWorkspace}</button>

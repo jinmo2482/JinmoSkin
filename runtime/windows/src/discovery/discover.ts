@@ -1,3 +1,4 @@
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import { RuntimeError } from "../errors.js";
 import type {
   DiscoveryResult,
@@ -207,7 +208,7 @@ export async function discoverCodexInstall(
     throw new RuntimeError(
       "CODEX_DISCOVERY_REQUIRES_BOOTSTRAP",
       "No readable official Codex registration or trusted install cache exists",
-      "Open official Codex once, then retry OpenChatGPTSkin Launcher.",
+      `Open Codex once, then retry ${PRODUCT_IDENTITY.productName} Launcher.`,
     );
   }
 

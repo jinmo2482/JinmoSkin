@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@open-chatgpt-skin/cdp-adapter": "0.1.0",
+    "@open-chatgpt-skin/product-identity": "0.1.0",
     "@open-chatgpt-skin/theme-core": "0.1.0",
     "@open-chatgpt-skin/theme-schema": "0.1.0",
     "@open-chatgpt-skin/theme-studio-core": "0.1.0",

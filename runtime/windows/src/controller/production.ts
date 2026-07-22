@@ -3,6 +3,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import { THEME_CORE_VERSION } from "@open-chatgpt-skin/theme-core";
 import { RuntimeControlDispatcher } from "../control/dispatcher.js";
 import { ControllerLock } from "../control/controller-lock.js";
@@ -64,7 +65,7 @@ function startupUnavailable(): RuntimeError {
   return new RuntimeError(
     "RUNTIME_CONTROL_UNAVAILABLE",
     "Runtime controller startup acknowledgement is unavailable",
-    "Retry the OpenChatGPTSkin command.",
+    `Retry the ${PRODUCT_IDENTITY.productName} command.`,
   );
 }
 

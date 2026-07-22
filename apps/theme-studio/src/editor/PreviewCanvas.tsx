@@ -160,10 +160,10 @@ function CodexSidebar({
   return (
     <aside className="codex-sidebar" data-density={density}>
       <div className="codex-sidebar-header">
-        <div className="codex-brand"><strong>ChatGPT</strong><CaretDown weight="bold" /></div>
+        <div className="codex-brand"><strong>Codex</strong><CaretDown weight="bold" /></div>
         <MagnifyingGlass className="codex-search" weight="regular" />
       </div>
-      <nav className="codex-primary-nav" aria-label={locale === "en" ? "ChatGPT preview navigation" : "ChatGPT 预览导航"}>
+      <nav className="codex-primary-nav" aria-label={locale === "en" ? "Codex preview navigation" : "Codex 预览导航"}>
         <CodexNavItem icon={<PencilSimple weight="regular" />} label={locale === "en" ? "New task" : "新建任务"} />
         <CodexNavItem icon={<GitPullRequest weight="regular" />} label={locale === "en" ? "Pull requests" : "拉取请求"} />
         <CodexNavItem icon={<GridFour weight="regular" />} label={locale === "en" ? "Sites" : "站点"} />
@@ -296,7 +296,7 @@ function TaskWorkspace({ composer, locale }: { readonly composer: LayoutModule; 
         <header><div><Folder weight="regular" /><strong>{locale === "en" ? "Star Map Editor" : "星图编辑器"}</strong></div><span>main</span></header>
         <div className="codex-thread-messages">
           <article><small>{locale === "en" ? "You" : "你"}</small><p>{locale === "en" ? "Review the search and filtering module and fix the failing test." : "请检查搜索和筛选模块，并修复测试失败。"}</p></article>
-          <article><small>ChatGPT</small><p>{locale === "en" ? "I’ll inspect the related code, then run the focused test." : "我会先阅读相关代码，再运行目标测试确认问题。"}</p></article>
+          <article><small>Codex</small><p>{locale === "en" ? "I’ll inspect the related code, then run the focused test." : "我会先阅读相关代码，再运行目标测试确认问题。"}</p></article>
         </div>
         <div className="codex-task-composer"><Composer module={composer} locale={locale} /></div>
       </section>
@@ -437,7 +437,7 @@ export function PreviewCanvas({
 
   return (
     <div className="codex-preview-frame">
-      {!draft ? <div className="preview-default-hint">{locale === "en" ? "Default ChatGPT Desktop preview · select a theme to begin" : "默认 ChatGPT Desktop 预览 · 选择主题后开始同步调整"}</div> : null}
+      {!draft ? <div className="preview-default-hint">{locale === "en" ? "Default Codex Desktop preview · select a theme to begin" : "默认 Codex Desktop 预览 · 选择主题后开始同步调整"}</div> : null}
       <div className="codex-preview" style={style}>
         {backgroundUrl ? (
           <img className="preview-background" src={backgroundUrl} alt={locale === "en" ? "Theme background" : "主题背景"} />

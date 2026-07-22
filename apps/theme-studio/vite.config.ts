@@ -2,6 +2,8 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { PRODUCT_IDENTITY } from
+  "../../packages/product-identity/src/index.js";
 import { STUDIO_CSP_NONCE_PLACEHOLDER } from
   "../../packages/theme-studio-core/src/security.js";
 import { injectNonceIntoInlineAssets } from
@@ -25,10 +27,38 @@ function nonceProductionAssets(): Plugin {
   };
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function productIdentityHtml(): Plugin {
+  const replacements = {
+    "__PRODUCT_NAME__": PRODUCT_IDENTITY.productName,
+    "__PRODUCT_DESCRIPTION__": PRODUCT_IDENTITY.descriptionEn,
+    "__PRODUCT_DISCLAIMER__": PRODUCT_IDENTITY.disclaimer,
+  } as const;
+  return {
+    name: "jinmoskin-product-identity-html",
+    transformIndexHtml(html) {
+      return Object.entries(replacements).reduce(
+        (result, [token, value]) => result.replaceAll(token, escapeHtml(value)),
+        html,
+      );
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), viteSingleFile(), nonceProductionAssets()],
+  plugins: [productIdentityHtml(), react(), viteSingleFile(), nonceProductionAssets()],
   resolve: {
     alias: {
+      "@open-chatgpt-skin/product-identity": fileURLToPath(
+        new URL("../../packages/product-identity/src/index.ts", import.meta.url),
+      ),
       "@open-chatgpt-skin/theme-schema": fileURLToPath(
         new URL("../../packages/theme-schema/src/index.ts", import.meta.url),
       ),

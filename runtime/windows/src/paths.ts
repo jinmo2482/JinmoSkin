@@ -2,6 +2,7 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { lstat, rename } from "node:fs/promises";
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import { RuntimeError } from "./errors.js";
 
 const PRODUCT_DATA_DIRECTORY = "OpenChatGPTSkin";
@@ -64,8 +65,8 @@ function productionInstallRoot(
     if (!isAbsolute(configured) || configured.includes("\0")) {
       throw new RuntimeError(
         "RUNTIME_ENVIRONMENT_INVALID",
-        "OpenChatGPTSkin install root must be an absolute path",
-        "Start OpenChatGPTSkin from its packaged launcher or remove the invalid install-root override.",
+        `${PRODUCT_IDENTITY.productName} install root must be an absolute path`,
+        `Start ${PRODUCT_IDENTITY.productName} from its packaged launcher or remove the invalid install-root override.`,
       );
     }
     return resolve(configured);
@@ -96,7 +97,7 @@ function productionDataRootFor(
   throw new RuntimeError(
     "RUNTIME_ENVIRONMENT_INVALID",
     `Unsupported desktop platform: ${platform}`,
-    "Use OpenChatGPTSkin on Windows or macOS.",
+    `Use ${PRODUCT_IDENTITY.productName} on Windows or macOS.`,
   );
 }
 
@@ -145,7 +146,7 @@ export async function prepareProductionRuntimePaths(
     throw new RuntimeError(
       "RUNTIME_ENVIRONMENT_INVALID",
       "Previous installation data is not a regular directory",
-      "Review the previous data directory before starting OpenChatGPTSkin.",
+      `Review the previous data directory before starting ${PRODUCT_IDENTITY.productName}.`,
     );
   }
 
@@ -160,7 +161,7 @@ export async function prepareProductionRuntimePaths(
     throw new RuntimeError(
       "RUNTIME_ENVIRONMENT_INVALID",
       error instanceof Error ? error.message : "Previous installation data migration failed",
-      "Quit all OpenChatGPTSkin processes and retry.",
+      `Quit all ${PRODUCT_IDENTITY.productName} processes and retry.`,
     );
   }
   return paths;

@@ -2262,6 +2262,32 @@ label:has(input[type="file"]:not(:disabled)) {
   pointer-events: none;
 }
 
+.home-identity-notice {
+  display: grid;
+  gap: 7px;
+  padding: 0 4px;
+  color: var(--app-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.home-identity-notice p {
+  margin: 0;
+}
+
+.home-identity-notice a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--app-accent-strong);
+  text-decoration: none;
+}
+
+.home-identity-notice svg {
+  width: 11px;
+  height: 11px;
+}
+
 .home-gallery {
   padding: 32px 34px;
   overflow: auto;

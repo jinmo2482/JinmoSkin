@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "description": "JinmoSkin — Independent themes for Codex Desktop",
   "repository": {
     "type": "git",
-    "url": "https://github.com/u2bo/OpenChatGPTSkin.git"
+    "url": "https://github.com/jinmo2482/JinmoSkin.git"
   },
-  "homepage": "https://github.com/u2bo/OpenChatGPTSkin",
+  "homepage": "https://codexskin.jinmotech.com",
   "bugs": {
-    "url": "https://github.com/u2bo/OpenChatGPTSkin/issues"
+    "url": "https://github.com/jinmo2482/JinmoSkin/issues"
   },
   "workspaces": [
     "apps/*",

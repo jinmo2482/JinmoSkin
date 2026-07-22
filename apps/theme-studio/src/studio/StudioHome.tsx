@@ -13,6 +13,7 @@ import {
   Trash,
   UploadSimple,
 } from "@phosphor-icons/react";
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import type {
   StudioBootstrap,
   StudioRuntimeStatus,
@@ -122,8 +123,8 @@ export function StudioHome(props: StudioHomeProps) {
     <main className="studio-home-shell">
       <header className="home-topbar">
         <div className="home-brand-heading">
-          <span><StarFour weight="fill" />OPEN CHATGPT SKIN</span>
-          <div><h1>Theme Studio</h1><p>{t.brandTagline}</p></div>
+          <span><StarFour weight="fill" />{PRODUCT_IDENTITY.productName.toUpperCase()}</span>
+          <div><h1>Theme Studio</h1><p>{locale === "en" ? PRODUCT_IDENTITY.subtitle : PRODUCT_IDENTITY.descriptionZh}</p></div>
         </div>
         <div className="home-top-actions">
           <div role="status" className={`home-runtime status-${runtime.status}`}>
@@ -140,7 +141,7 @@ export function StudioHome(props: StudioHomeProps) {
 
       <div className="home-frame">
         <aside className="home-sidebar">
-          <div className="home-product"><StarFour className="home-product-logo" weight="duotone" /><strong>OpenChatGPTSkin</strong></div>
+          <div className="home-product"><StarFour className="home-product-logo" weight="duotone" /><strong>{PRODUCT_IDENTITY.productName}</strong></div>
           <nav aria-label={t.themeLibrary}>
             <button type="button" className="active"><StarFour />{t.themeLibrary}</button>
             <label><UploadSimple />{t.importTheme}<input type="file" accept=".ocskin,application/vnd.open-chatgpt-skin+zip" disabled={busy} onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) props.onImport(file); event.currentTarget.value = ""; }} /></label>
@@ -160,6 +161,14 @@ export function StudioHome(props: StudioHomeProps) {
           <a className={`home-version-link${bootstrap.repositoryUrl ? "" : " disabled"}`} href={bootstrap.repositoryUrl ?? undefined} target="_blank" rel="noreferrer" aria-disabled={!bootstrap.repositoryUrl} title={bootstrap.repositoryUrl ? undefined : t.repositoryPending}>
             <span>v{bootstrap.studioVersion}</span><span><GithubLogo />GitHub{bootstrap.repositoryUrl ? <ArrowSquareOut /> : null}</span>
           </a>
+          <section className="home-identity-notice" aria-label={locale === "en"
+            ? `About ${PRODUCT_IDENTITY.productName}`
+            : `关于 ${PRODUCT_IDENTITY.productName}`}>
+            <p>{PRODUCT_IDENTITY.disclaimer}</p>
+            <a href={PRODUCT_IDENTITY.websiteUrl} target="_blank" rel="noreferrer">
+              {PRODUCT_IDENTITY.websiteUrl.replace("https://", "")}<ArrowSquareOut />
+            </a>
+          </section>
         </aside>
 
         <section className="home-gallery">

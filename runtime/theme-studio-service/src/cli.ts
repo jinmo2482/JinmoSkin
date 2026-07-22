@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import { appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import { THEME_CORE_VERSION } from "@open-chatgpt-skin/theme-core";
 import { StudioError } from "@open-chatgpt-skin/theme-studio-core";
 import {
@@ -67,15 +68,15 @@ function startupFailure(error: unknown): StartupFailure {
       code: error.code,
       message: error.message,
       nextAction: error.nextAction ??
-        "Review the startup log and retry OpenChatGPTSkin.",
+        `Review the startup log and retry ${PRODUCT_IDENTITY.productName}.`,
     };
   }
   if (error instanceof RuntimeError) {
     return {
       code: error.code,
-      message: "The OpenChatGPTSkin Runtime environment is not ready.",
+      message: `The ${PRODUCT_IDENTITY.productName} Runtime environment is not ready.`,
       nextAction: error.nextAction ??
-        "Review the startup log and retry OpenChatGPTSkin.",
+        `Review the startup log and retry ${PRODUCT_IDENTITY.productName}.`,
     };
   }
   return {
@@ -161,7 +162,7 @@ async function main(): Promise<void> {
         throw new StudioError(
           "INTERNAL",
           "The system browser could not be opened.",
-          "Open the startup URL in your default browser or retry OpenChatGPTSkin.",
+          `Open the startup URL in your default browser or retry ${PRODUCT_IDENTITY.productName}.`,
         );
       }
     }
