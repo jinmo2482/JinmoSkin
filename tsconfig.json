@@ -1,6 +1,7 @@
 {
   "files": [],
   "references": [
+    { "path": "./packages/product-identity" },
     { "path": "./apps/theme-studio" },
     { "path": "./packages/theme-schema" },
     { "path": "./packages/theme-core" },

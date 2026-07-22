@@ -7,6 +7,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "@open-chatgpt-skin/product-identity": fileURLToPath(
+        new URL("./packages/product-identity/src/index.ts", import.meta.url),
+      ),
       "@open-chatgpt-skin/theme-schema": fileURLToPath(new URL("./packages/theme-schema/src/index.ts", import.meta.url)),
       "@open-chatgpt-skin/theme-core": fileURLToPath(new URL("./packages/theme-core/src/index.ts", import.meta.url)),
       "@open-chatgpt-skin/cdp-adapter": fileURLToPath(
