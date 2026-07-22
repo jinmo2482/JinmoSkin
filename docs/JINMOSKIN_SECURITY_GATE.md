@@ -1,7 +1,8 @@
 # JinmoSkin Foundation 安全与商业准入门
 
-审计日期：2026-07-22  
-基线：`u2bo/OpenChatGPTSkin` commit `9b9e944177e359ee1a4d472f10e5b84e89804957`（`v0.1.0`）  
+审计日期：2026-07-22
+
+基线：`u2bo/OpenChatGPTSkin` commit `9b9e944177e359ee1a4d472f10e5b84e89804957`（`v0.1.0`）
 实施分支：`feat/jinmoskin-foundation`
 
 ## 1. 门禁目的与结论

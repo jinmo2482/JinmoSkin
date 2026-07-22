@@ -1,7 +1,8 @@
 # JinmoSkin MVP 架构
 
-审计基线：OpenChatGPTSkin `v0.1.0` / commit `9b9e944177e359ee1a4d472f10e5b84e89804957`  
-目标域名：`https://codexskin.jinmotech.com`  
+审计基线：OpenChatGPTSkin `v0.1.0` / commit `9b9e944177e359ee1a4d472f10e5b84e89804957`
+
+目标域名：`https://codexskin.jinmotech.com`
 目标环境：Google Cloud Linux，1 vCPU / 1 GB RAM，Nginx + systemd + Node.js 22 + SQLite
 
 ## 1. 架构决策摘要

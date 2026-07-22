@@ -1,13 +1,15 @@
 # JinmoSkin MVP 实施计划
 
-计划日期：2026-07-22  
+计划日期：2026-07-22
 上游基线：`u2bo/OpenChatGPTSkin` `v0.1.0`，commit `9b9e944177e359ee1a4d472f10e5b84e89804957`
 
 ## 1. 产品定义
 
-产品名：**JinmoSkin**  
-网站：`https://codexskin.jinmotech.com`  
-英文副标题：**Independent themes for Codex Desktop**  
+产品名：**JinmoSkin**
+
+网站：`https://codexskin.jinmotech.com`
+
+英文副标题：**Independent themes for Codex Desktop**
 定位：独立第三方 Codex Desktop 主题和皮肤平台。
 
 固定免责声明：
