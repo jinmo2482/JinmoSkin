@@ -1,0 +1,24 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "types": ["vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@open-chatgpt-skin/market-core/contracts": [
+        "../../packages/market-core/src/contracts.ts"
+      ],
+      "@open-chatgpt-skin/product-identity": [
+        "../../packages/product-identity/src/index.ts"
+      ]
+    }
+  },
+  "references": [
+    { "path": "../../packages/market-core" },
+    { "path": "../../packages/product-identity" }
+  ],
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}
