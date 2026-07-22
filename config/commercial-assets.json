@@ -1,0 +1,408 @@
+{
+  "schemaVersion": 1,
+  "monitoredRoots": [
+    "assets",
+    "themes",
+    "docs/assets"
+  ],
+  "files": [
+    {
+      "path": "assets/branding/PROVENANCE.md",
+      "classification": "jinmoskin-distributable",
+      "sha256": "3740de96c7f2130a2f378ead09172c3d409d2cd694affb28bf9c04753ce988e2",
+      "mediaType": null,
+      "releaseTargets": ["desktop-commercial"]
+    },
+    {
+      "path": "assets/branding/jinmoskin-mark.svg",
+      "classification": "jinmoskin-distributable",
+      "sha256": "6d5ef6610d5ca52c58c6e7d1c87eccf636411bafd56551c297c9fb811afedbc1",
+      "mediaType": "image/svg+xml",
+      "releaseTargets": ["desktop-commercial"]
+    },
+    {
+      "path": "assets/branding/jinmoskin-mark.webp",
+      "classification": "jinmoskin-distributable",
+      "sha256": "8aab4c5689394fee6f38100ff2802a6d04606788f18597fb8d236ea9fce01d62",
+      "mediaType": "image/webp",
+      "releaseTargets": ["desktop-commercial"]
+    },
+    {
+      "path": "assets/branding/open-chatgpt-skin-icon.svg",
+      "classification": "blocked",
+      "sha256": "fbeda3fe69a96323febebb70103879bc91e38c23cc3e0f90d0597c394d356039",
+      "mediaType": "image/svg+xml",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/concepts/ichigo-hoshimiya.png",
+      "classification": "blocked",
+      "sha256": "2122320b618560ba55777423470f979fba83128f812e6c1a3b7418b9315e76ca",
+      "mediaType": "image/png",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/concepts/super-saiyan-goku.png",
+      "classification": "blocked",
+      "sha256": "96252f5c2d4429e262c2e5bea4bccb816ab7791742e4c4030e8db0d04d352d0d",
+      "mediaType": "image/png",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/concepts/yua-mikami.png",
+      "classification": "blocked",
+      "sha256": "a82ef85315713eb2429c31dfa028e8863c98e45e692267a4b45d63800216f666",
+      "mediaType": "image/png",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/screenshots/future-idol-cyan.webp",
+      "classification": "blocked",
+      "sha256": "14bd6463444809b0c2d1a56257bf142303c0c7fd6fc98f5d635c41c0468768ca",
+      "mediaType": "image/jpeg",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/screenshots/glacier-aurora.webp",
+      "classification": "blocked",
+      "sha256": "ae3310d07d61a0fb42f7c6bc618d4e97e45e0cf9ec67d75d4d770ab3a2cd98dd",
+      "mediaType": "image/jpeg",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/screenshots/index1.webp",
+      "classification": "blocked",
+      "sha256": "2098f30dbbe78202fc61bd9346e79fb4c8f94e2f9b298bea723fb96730424ed7",
+      "mediaType": "image/webp",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/screenshots/index2.webp",
+      "classification": "blocked",
+      "sha256": "cbf591ef139cebd7d2f6a92ed04ab775bc88e9d94bff827aa45c576e3ad97d19",
+      "mediaType": "image/webp",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/screenshots/mountain-mist.webp",
+      "classification": "blocked",
+      "sha256": "42690c5dc4ba231540181d4d8c0237f929d58a4b70a514ecb418b7592b57cd29",
+      "mediaType": "image/jpeg",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/screenshots/rose-carpet-star.webp",
+      "classification": "blocked",
+      "sha256": "cd0f6895bd6dc8caf2a4af56a36ce1912756a25129120d0fe73dde6faa099d3b",
+      "mediaType": "image/jpeg",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/screenshots/surface-chatgpt-work.webp",
+      "classification": "blocked",
+      "sha256": "1b591b8cc23077df7db06d698f46632e0fd88e6a463317a17f62526957bbffa7",
+      "mediaType": "image/png",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/screenshots/surface-plugins.webp",
+      "classification": "blocked",
+      "sha256": "c81d98f7fb29f47b946a75984ea989f0d39742bf052c9dfcb2b3c4b57d64fd9b",
+      "mediaType": "image/png",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/screenshots/surface-settings.webp",
+      "classification": "blocked",
+      "sha256": "58bd676caed45ed2f1a45f51e4e45bf18af55a78877011b02466e5aae4ea75fa",
+      "mediaType": "image/png",
+      "releaseTargets": []
+    },
+    {
+      "path": "docs/assets/screenshots/theme-studio.webp",
+      "classification": "blocked",
+      "sha256": "c1bbb91ff8a463ffbabb28a9356c9886b62f7ac89c7be13c7f967060f3e108d0",
+      "mediaType": "image/png",
+      "releaseTargets": []
+    },
+    {
+      "path": "LICENSE",
+      "classification": "jinmoskin-distributable",
+      "sha256": "8926542b5794e61367c6b486e7a710fbd87446a51debe88fcdd3c6755d95e9eb",
+      "mediaType": null,
+      "releaseTargets": ["desktop-commercial"]
+    },
+    {
+      "path": "themes/builtin/future-idol-cyan/LICENSE.md",
+      "classification": "upstream-fixture",
+      "sha256": "4077ae292ff7c5218f586fb156fdd439a4feaafb3da702ccc948775b3c1be29c",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/future-idol-cyan/assets/background.webp",
+      "classification": "upstream-fixture",
+      "sha256": "951fbbfa8e8b2543ca0172cc47edf6e85b1df3a5bd1388975741276df102b52b",
+      "mediaType": "image/webp",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/future-idol-cyan/assets/source.png",
+      "classification": "upstream-fixture",
+      "sha256": "d5fdfe6a72c7bf453183708dfffe18dcb0c2ec7c7b57ad21d1ca83b65edb3f75",
+      "mediaType": "image/png",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/future-idol-cyan/manifest.json",
+      "classification": "upstream-fixture",
+      "sha256": "88aad1c9da71397f9a9753407768540c96c55ed110182ca913dbc5cbaf6d7202",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/future-idol-cyan/preview.webp",
+      "classification": "upstream-fixture",
+      "sha256": "ce8ef3a0967f1495b57da835c8e5ef312d961175a1038ae556b11c66ff1a65f5",
+      "mediaType": "image/webp",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/future-idol-cyan/theme.json",
+      "classification": "upstream-fixture",
+      "sha256": "4e7b7213ca260a2d142e115316a08d0bd5bd6ab176c86f40dbbd32118e92c31c",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/glacier-aurora/LICENSE.md",
+      "classification": "upstream-fixture",
+      "sha256": "c35d6b187830f28c01528ad2aae2951be983b22456acc5f88797e560df2180d2",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/glacier-aurora/assets/background.webp",
+      "classification": "upstream-fixture",
+      "sha256": "17f369c5947134085dd5a4e5b0275f3064fa75dd079e9906aad4d019539738f4",
+      "mediaType": "image/webp",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/glacier-aurora/assets/source.png",
+      "classification": "upstream-fixture",
+      "sha256": "f62a6ad0b51c4c5b62928f0dff3885db496b04d27a6dfa640ead8084f2b35ca4",
+      "mediaType": "image/png",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/glacier-aurora/manifest.json",
+      "classification": "upstream-fixture",
+      "sha256": "02ccbb531dbc6285e5fa4f1b25d9b99e4a9b10e3bb788784743932bd917778ca",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/glacier-aurora/preview.webp",
+      "classification": "upstream-fixture",
+      "sha256": "6d30bbf7f0963edece52e32ed69c4e5a5f8ff094bf91fa84d428dcc2865a4c6b",
+      "mediaType": "image/webp",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/glacier-aurora/theme.json",
+      "classification": "upstream-fixture",
+      "sha256": "cf63ca22263683e8813c3534b061d8666452063cc2481756d88a98c6cd76dd3c",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/jinmo-midnight/LICENSE.md",
+      "classification": "jinmoskin-distributable",
+      "sha256": "5823d9e9ef6d7905026cc38cae98fe7c302cee70cada84c6eefd0619aca1f9ec",
+      "mediaType": null,
+      "releaseTargets": ["desktop-commercial"]
+    },
+    {
+      "path": "themes/builtin/jinmo-midnight/PROVENANCE.md",
+      "classification": "jinmoskin-distributable",
+      "sha256": "8cdcf0f0e39c2af6439c803531badbda49c41c12cc8add179904a13a8e0c29e7",
+      "mediaType": null,
+      "releaseTargets": ["desktop-commercial"]
+    },
+    {
+      "path": "themes/builtin/jinmo-midnight/assets/background.webp",
+      "classification": "jinmoskin-distributable",
+      "sha256": "f3d5aee00a6f1c59f17e958a6efe475813ed1e51f3f887c3fefb3b1a80c9a9aa",
+      "mediaType": "image/webp",
+      "releaseTargets": ["desktop-commercial"]
+    },
+    {
+      "path": "themes/builtin/jinmo-midnight/manifest.json",
+      "classification": "jinmoskin-distributable",
+      "sha256": "366aedd258f96b353ea54649359b19529b21949e8c1d1c3b76a138a3e2fd4e91",
+      "mediaType": null,
+      "releaseTargets": ["desktop-commercial"]
+    },
+    {
+      "path": "themes/builtin/jinmo-midnight/preview.webp",
+      "classification": "jinmoskin-distributable",
+      "sha256": "8dd16c7d6ebe72f11a343d6ee6c16ec7a50d1d7ee6293d8a9c3f9d93f1a895e9",
+      "mediaType": "image/webp",
+      "releaseTargets": ["desktop-commercial"]
+    },
+    {
+      "path": "themes/builtin/jinmo-midnight/theme.json",
+      "classification": "jinmoskin-distributable",
+      "sha256": "9443edab4dec005437f0b9ee6930a86e10cf919ae2cf04c4727a167f51f6599b",
+      "mediaType": null,
+      "releaseTargets": ["desktop-commercial"]
+    },
+    {
+      "path": "themes/builtin/mountain-mist/LICENSE.md",
+      "classification": "upstream-fixture",
+      "sha256": "ce5a09b55ecc07eb4d10692d9ce512fc7dfe1cc3fe157c7341a87e4cba870720",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/mountain-mist/assets/background.webp",
+      "classification": "upstream-fixture",
+      "sha256": "0775ffb516fdb1bfa417d1d063f6fc5b4fcf05adad4df28910e6e3512f5679cf",
+      "mediaType": "image/webp",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/mountain-mist/assets/source.png",
+      "classification": "upstream-fixture",
+      "sha256": "749aa9da323801ec1b88bc2659f1983b2983d4e365b8de72c0438c890098812d",
+      "mediaType": "image/png",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/mountain-mist/manifest.json",
+      "classification": "upstream-fixture",
+      "sha256": "9cf34a86c193c369f959bf728a3d13de0cf91e26e25c55b2fcb94c85a4e4bce2",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/mountain-mist/preview.webp",
+      "classification": "upstream-fixture",
+      "sha256": "be5666fec297233bc6d886a8e6f52bcda300856bc0172d56e240b9326dcf0431",
+      "mediaType": "image/webp",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/mountain-mist/theme.json",
+      "classification": "upstream-fixture",
+      "sha256": "8e4b943a7e54e2c3eddb145b5340a01c94fc91bdfbba9397181bf48f83591e0e",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/rose-carpet-star/LICENSE.md",
+      "classification": "upstream-fixture",
+      "sha256": "06e046372eb90357153d02ccfed373108cc2ec5ae34818a1c8222d0ea98d33ec",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/rose-carpet-star/assets/background.webp",
+      "classification": "upstream-fixture",
+      "sha256": "291f180e02d8c1c2b62428d66bef895920d389ac8e9e8e36672ffd934fbcba05",
+      "mediaType": "image/webp",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/rose-carpet-star/assets/source.png",
+      "classification": "upstream-fixture",
+      "sha256": "dd24d639e818166d3f8ea81c143195e21c11be2b8aca3ce947b8c1e78ed13c3f",
+      "mediaType": "image/png",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/rose-carpet-star/manifest.json",
+      "classification": "upstream-fixture",
+      "sha256": "fd0cfa8048e512055bac9ecf15ede970301ba200547fc5cd3b85fe617f387743",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/rose-carpet-star/preview.webp",
+      "classification": "upstream-fixture",
+      "sha256": "2026e165c6eedff39e09e29fdb3105bda23fb5949406e1cb933cd818f867bd5d",
+      "mediaType": "image/webp",
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/builtin/rose-carpet-star/theme.json",
+      "classification": "upstream-fixture",
+      "sha256": "e232344675a8e9be80c0c9c9553ad83c62dc7c1a3ad8c60ec02d4a8367909947",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "themes/catalog.json",
+      "classification": "jinmoskin-distributable",
+      "sha256": "2b7234c1ce741dc42d6b0ba67e5ab1b2fbb7779607b304501ae2359a670baef2",
+      "mediaType": null,
+      "releaseTargets": []
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "classification": "jinmoskin-distributable",
+      "sha256": "0ba6ea97b2f71eebbdefe00e8514791e27f59278d2b1cbe8ff7375149079a722",
+      "mediaType": null,
+      "releaseTargets": ["desktop-commercial"]
+    }
+  ],
+  "themes": [
+    {
+      "id": "future-idol-cyan",
+      "path": "themes/builtin/future-idol-cyan",
+      "classification": "upstream-fixture",
+      "releaseTargets": []
+    },
+    {
+      "id": "glacier-aurora",
+      "path": "themes/builtin/glacier-aurora",
+      "classification": "upstream-fixture",
+      "releaseTargets": []
+    },
+    {
+      "id": "jinmo-midnight",
+      "path": "themes/builtin/jinmo-midnight",
+      "classification": "jinmoskin-distributable",
+      "releaseTargets": ["desktop-commercial"]
+    },
+    {
+      "id": "mountain-mist",
+      "path": "themes/builtin/mountain-mist",
+      "classification": "upstream-fixture",
+      "releaseTargets": []
+    },
+    {
+      "id": "rose-carpet-star",
+      "path": "themes/builtin/rose-carpet-star",
+      "classification": "upstream-fixture",
+      "releaseTargets": []
+    }
+  ],
+  "profiles": {
+    "desktop-commercial": {
+      "assetPaths": [
+        "assets/branding/PROVENANCE.md",
+        "assets/branding/jinmoskin-mark.svg",
+        "assets/branding/jinmoskin-mark.webp"
+      ],
+      "themeIds": [
+        "jinmo-midnight"
+      ],
+      "rootNotices": [
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.md"
+      ]
+    }
+  }
+}
