@@ -12,6 +12,15 @@ export default defineConfig({
       ),
       "@open-chatgpt-skin/theme-schema": fileURLToPath(new URL("./packages/theme-schema/src/index.ts", import.meta.url)),
       "@open-chatgpt-skin/theme-core": fileURLToPath(new URL("./packages/theme-core/src/index.ts", import.meta.url)),
+      "@open-chatgpt-skin/market-core/contracts": fileURLToPath(
+        new URL("./packages/market-core/src/contracts.ts", import.meta.url),
+      ),
+      "@open-chatgpt-skin/market-core": fileURLToPath(
+        new URL("./packages/market-core/src/index.ts", import.meta.url),
+      ),
+      "@open-chatgpt-skin/market-api": fileURLToPath(
+        new URL("./apps/market-api/src/index.ts", import.meta.url),
+      ),
       "@open-chatgpt-skin/cdp-adapter": fileURLToPath(
         new URL("./packages/cdp-adapter/src/index.ts", import.meta.url),
       ),
