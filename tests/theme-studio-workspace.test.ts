@@ -67,7 +67,9 @@ describe("ThemeStudioWorkspace", () => {
   it("creates, updates, validates, undoes, and redoes a typed draft", async () => {
     const { workspace, applyRuntimeTheme } = await createWorkspace();
     const library = await workspace.listThemes();
-    expect(library.themes.filter((theme) => theme.source === "builtin")).toHaveLength(4);
+    const builtins = library.themes.filter((theme) => theme.source === "builtin");
+    expect(builtins).toHaveLength(5);
+    expect(builtins.map((theme) => theme.ref.id)).toContain("jinmo-midnight");
     expect(library.themes.filter((theme) => theme.source === "recipe")).toHaveLength(0);
 
     const source = library.themes.find((theme) => theme.ref.id === "mountain-mist")!;

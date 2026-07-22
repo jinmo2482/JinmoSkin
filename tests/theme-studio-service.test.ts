@@ -173,8 +173,8 @@ describe("Theme Studio loopback service", () => {
     const themes = await themesResponse.json() as {
       themes: { ref: { id: string; version: string }; source: string }[];
     };
-    const source = themes.themes.find((theme) => theme.ref.id === "mountain-mist")!;
-    expect(themes.themes).toHaveLength(4);
+    const source = themes.themes.find((theme) => theme.ref.id === "jinmo-midnight")!;
+    expect(themes.themes).toHaveLength(5);
 
     const directlyApplied = await fetch(`${server.origin}/api/themes/apply`, {
       method: "POST",
