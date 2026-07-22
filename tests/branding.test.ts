@@ -76,4 +76,14 @@ describe("JinmoSkin user-facing branding", () => {
     );
     expect(installer).not.toContain("https://github.com/u2bo/OpenChatGPTSkin/issues");
   });
+
+  it("keeps compatibility shortcut checks readable by Windows PowerShell 5", async () => {
+    const acceptance = await source(
+      "scripts/release/accept-windows-installer.ps1",
+    );
+
+    expect(acceptance).toContain("[char]0x5378");
+    expect(acceptance).toContain("[char]0x8F7D");
+    expect(acceptance).not.toMatch(/[^\x00-\x7f]/);
+  });
 });

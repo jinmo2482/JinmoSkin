@@ -64,7 +64,8 @@ if ([IO.Path]::GetFullPath($registration.InstallLocation).TrimEnd('\') -ne $inst
   throw "Installer registration location mismatch: $($registration.InstallLocation)"
 }
 $startShortcut = Join-Path $startMenuGroup 'OpenChatGPTSkin.lnk'
-$uninstallShortcut = Join-Path $startMenuGroup '卸载 OpenChatGPTSkin.lnk'
+$uninstallLabel = "$([char]0x5378)$([char]0x8F7D)"
+$uninstallShortcut = Join-Path $startMenuGroup "$uninstallLabel OpenChatGPTSkin.lnk"
 if (-not (Test-Path -LiteralPath $startShortcut) -or -not (Test-Path -LiteralPath $uninstallShortcut)) {
   throw 'Windows Start menu launch or uninstall entry is missing'
 }
