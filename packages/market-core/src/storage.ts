@@ -159,11 +159,13 @@ export class MarketStorage {
 
   async isReady(): Promise<boolean> {
     try {
+      const directoryAccess = fsConstants.R_OK | fsConstants.W_OK | fsConstants.X_OK;
       await Promise.all([
-        access(this.root, fsConstants.R_OK | fsConstants.W_OK),
-        access(this.stagingRoot, fsConstants.R_OK | fsConstants.W_OK),
-        access(this.themesRoot, fsConstants.R_OK | fsConstants.W_OK),
-        access(this.previewsRoot, fsConstants.R_OK | fsConstants.W_OK),
+        access(this.root, directoryAccess),
+        access(this.stagingRoot, directoryAccess),
+        access(this.themesRoot, directoryAccess),
+        access(this.previewsRoot, directoryAccess),
+        access(this.trashRoot, directoryAccess),
       ]);
       return true;
     } catch {
