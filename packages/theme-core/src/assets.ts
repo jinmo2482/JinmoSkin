@@ -12,6 +12,19 @@ export const THEME_MAX_IMAGE_BYTES = 16 * MB;
 export const THEME_MAX_FONT_BYTES = 5 * MB;
 export const THEME_MAX_PREVIEW_BYTES = 2 * MB;
 
+export type ThemeMediaMime =
+  | "image/png"
+  | "image/jpeg"
+  | "image/webp"
+  | "font/woff2";
+
+export interface ThemeMediaInspection {
+  readonly extension: string | null;
+  readonly expectedMime: ThemeMediaMime | null;
+  readonly actualMime: ThemeMediaMime | null;
+  readonly matches: boolean;
+}
+
 function startsWith(bytes: Uint8Array, signature: readonly number[]): boolean {
   return signature.every((value, index) => bytes[index] === value);
 }
@@ -31,6 +44,59 @@ function isWebp(bytes: Uint8Array): boolean {
 
 function isWoff2(bytes: Uint8Array): boolean {
   return startsWith(bytes, [0x77, 0x4f, 0x46, 0x32]);
+}
+
+function expectedMedia(name: string): {
+  readonly extension: string | null;
+  readonly mime: ThemeMediaMime | null;
+} {
+  const lower = name.toLowerCase();
+  for (const [extension, mime] of [
+    [".png", "image/png"],
+    [".jpeg", "image/jpeg"],
+    [".jpg", "image/jpeg"],
+    [".webp", "image/webp"],
+    [".woff2", "font/woff2"],
+  ] as const) {
+    if (lower.endsWith(extension)) return { extension, mime };
+  }
+  return { extension: null, mime: null };
+}
+
+function detectedMedia(bytes: Uint8Array): ThemeMediaMime | null {
+  if (isPng(bytes)) return "image/png";
+  if (isJpeg(bytes)) return "image/jpeg";
+  if (isWebp(bytes)) return "image/webp";
+  if (isWoff2(bytes)) return "font/woff2";
+  return null;
+}
+
+/**
+ * Separates the filename claim from byte-signature detection. This is a
+ * bounded type check, not a complete decoder or proof that media is safe.
+ */
+export function inspectThemeMedia(
+  name: string,
+  bytes: Uint8Array,
+): ThemeMediaInspection {
+  const expected = expectedMedia(name);
+  const actualMime = detectedMedia(bytes);
+  return {
+    extension: expected.extension,
+    expectedMime: expected.mime,
+    actualMime,
+    matches: expected.mime !== null && expected.mime === actualMime,
+  };
+}
+
+function assertMediaMatches(name: string, bytes: Uint8Array): void {
+  const inspection = inspectThemeMedia(name, bytes);
+  if (!inspection.matches) {
+    throw new ThemeValidationError(
+      "ASSET_SIGNATURE_INVALID",
+      `signature mismatch: ${name} declares ${inspection.expectedMime ?? "an unsupported extension"} but contains ${inspection.actualMime ?? "unknown bytes"}`,
+    );
+  }
 }
 
 export function validateThemeBundle(value: unknown, files: ThemeFileTable): ValidatedThemeBundle {
@@ -90,39 +156,17 @@ export function validateThemeBundle(value: unknown, files: ThemeFileTable): Vali
       if (bytes.length > THEME_MAX_PREVIEW_BYTES) {
         throw new ThemeValidationError("PREVIEW_TOO_LARGE", name);
       }
-      if (!isWebp(bytes)) {
-        throw new ThemeValidationError(
-          "ASSET_SIGNATURE_INVALID",
-          `${name} has invalid WebP signature`,
-        );
-      }
+      assertMediaMatches(name, bytes);
     } else if (lower.endsWith(".woff2")) {
       if (bytes.length > THEME_MAX_FONT_BYTES) {
         throw new ThemeValidationError("FONT_TOO_LARGE", name);
       }
-      if (!isWoff2(bytes)) {
-        throw new ThemeValidationError(
-          "ASSET_SIGNATURE_INVALID",
-          `${name} has invalid WOFF2 signature`,
-        );
-      }
+      assertMediaMatches(name, bytes);
     } else {
       if (bytes.length > THEME_MAX_IMAGE_BYTES) {
         throw new ThemeValidationError("IMAGE_TOO_LARGE", name);
       }
-      const valid = lower.endsWith(".png")
-        ? isPng(bytes)
-        : lower.endsWith(".jpg") || lower.endsWith(".jpeg")
-          ? isJpeg(bytes)
-          : lower.endsWith(".webp")
-            ? isWebp(bytes)
-            : false;
-      if (!valid) {
-        throw new ThemeValidationError(
-          "ASSET_SIGNATURE_INVALID",
-          `${name} has invalid image signature`,
-        );
-      }
+      assertMediaMatches(name, bytes);
     }
   }
 
