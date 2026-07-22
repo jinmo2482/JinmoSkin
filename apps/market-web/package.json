@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
-    "test": "vitest run --root ../.. tests/market-web*.test.ts tests/market-web*.test.tsx"
+    "test": "vitest run --root ../.. tests/market-web.test.tsx tests/market-web-boundaries.test.ts"
   },
   "dependencies": {
     "@open-chatgpt-skin/market-core": "0.1.0",
@@ -28,6 +28,6 @@
     "vite": "6.4.3"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.18.0"
   }
 }

@@ -55,5 +55,8 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    // Commercial media must remain a standalone file so verify-market can
+    // compare its complete bytes with the approved asset-policy hash.
+    assetsInlineLimit: 0,
   },
 });
