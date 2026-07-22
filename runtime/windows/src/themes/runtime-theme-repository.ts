@@ -19,7 +19,6 @@ import {
 } from "@open-chatgpt-skin/cdp-adapter";
 import { RuntimeError } from "../errors.js";
 import {
-  RUNTIME_BUILTIN_THEME_IDS,
   RuntimeBuiltinThemeIdSchema,
   type RuntimeBuiltinThemeId,
 } from "./ids.js";
@@ -54,12 +53,12 @@ export class RuntimeThemeRepository {
 
   async list(): Promise<readonly RuntimeThemeDescriptor[]> {
     const catalog = await loadThemeCatalog(this.themesRoot);
-    return RUNTIME_BUILTIN_THEME_IDS.map((id) => {
-      const entry = catalog.builtins.find((candidate) => candidate.id === id);
-      if (!entry || entry.kind !== "theme" || !entry.ready || entry.localOnly) {
-        throw new RuntimeError("THEME_NOT_READY", `Runtime theme is not ready: ${id}`);
+    return catalog.builtins.map((entry) => {
+      const id = RuntimeBuiltinThemeIdSchema.safeParse(entry.id);
+      if (!id.success || entry.kind !== "theme" || !entry.ready || entry.localOnly) {
+        throw new RuntimeError("THEME_NOT_READY", `Runtime theme is not ready: ${entry.id}`);
       }
-      return { id, name: entry.name, version: entry.version, ready: true };
+      return { id: id.data, name: entry.name, version: entry.version, ready: true };
     });
   }
 

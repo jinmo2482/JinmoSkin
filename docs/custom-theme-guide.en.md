@@ -1,4 +1,4 @@
-# OpenChatGPTSkin Custom Theme Guide
+# JinmoSkin Custom Theme Guide
 
 [简体中文](custom-theme-guide.md) · [English](custom-theme-guide.en.md) · [Back to README](../README.en.md)
 
@@ -60,10 +60,10 @@ Do not publicly share themes containing unlicensed images, recognizable people, 
 
 ### 2. Copy-ready packaging prompt
 
-Attach your local assets to Codex or another coding agent, open the OpenChatGPTSkin repository, and replace the placeholders below:
+Attach your local assets to Codex or another coding agent, open the JinmoSkin repository, and replace the placeholders below:
 
 ```text
-You are working inside the OpenChatGPTSkin repository. Package my supplied local assets as a safe,
+You are working inside the JinmoSkin repository. Package my supplied local assets as a safe,
 validated Theme Schema v3 theme and .ocskin file. Do not modify Runtime, Theme Studio, or unrelated code.
 
 Theme requirements:
@@ -80,7 +80,7 @@ Theme requirements:
 - Local-only: <true / false>
 
 Constraints:
-1. Read docs/theme-format.md completely and use themes/builtin/mountain-mist as the structural reference.
+1. Read docs/theme-format.md completely and use themes/builtin/jinmo-midnight as the structural reference.
 2. Create theme.json, assets/, and an optional preview.webp in a new theme directory.
 3. Use only local PNG/JPEG/WebP/WOFF2 assets I explicitly supplied. Do not download remote assets.
 4. Do not add JavaScript, HTML, CSS, executables, arbitrary DOM selectors, or hidden fallbacks.

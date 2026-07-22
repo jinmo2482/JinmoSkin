@@ -19,6 +19,22 @@ if ($manifest.target.platform -ne 'win32' -or $manifest.target.arch -ne 'x64') {
   throw 'Windows installer requires a win32/x64 Release payload'
 }
 
+$identityModule = Join-Path $PSScriptRoot '..\..\packages\product-identity\dist\index.js'
+if (-not (Test-Path -LiteralPath $identityModule)) {
+  throw 'JinmoSkin product identity module is not built'
+}
+$identityModuleUri = ([System.Uri](Resolve-Path -LiteralPath $identityModule).Path).AbsoluteUri
+$identityJson = & node --input-type=module --eval 'import(process.argv[1]).then(({ PRODUCT_IDENTITY }) => process.stdout.write(JSON.stringify(PRODUCT_IDENTITY)))' $identityModuleUri
+if ($LASTEXITCODE -ne 0) {
+  throw "Product identity query exited with code $LASTEXITCODE"
+}
+$identity = $identityJson | ConvertFrom-Json
+foreach ($field in @('productName', 'websiteUrl', 'supportUrl')) {
+  if (-not ($identity.$field -is [string]) -or [string]::IsNullOrWhiteSpace($identity.$field)) {
+    throw "Product identity field is invalid: $field"
+  }
+}
+
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 $isccCandidates = @(
@@ -36,6 +52,10 @@ $arguments = @(
   "/DAppVersion=$Version",
   "/DReleaseRoot=$release",
   "/DOutputDirectory=$output",
+  "/DProductName=$($identity.productName)",
+  "/DAppPublisher=$($identity.productName) Contributors",
+  "/DAppPublisherUrl=$($identity.websiteUrl)",
+  "/DAppSupportUrl=$($identity.supportUrl)",
   $script
 )
 & $iscc @arguments

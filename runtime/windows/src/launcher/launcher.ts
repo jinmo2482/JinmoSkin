@@ -1,3 +1,4 @@
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import { RuntimeError } from "../errors.js";
 import { discoverCodexInstall } from "../discovery/discover.js";
 import type { TrustedInstallStore } from "../discovery/trusted-cache.js";
@@ -108,7 +109,7 @@ export async function launchManagedCodex(
     throw new RuntimeError(
       "CODEX_ALREADY_RUNNING_UNMANAGED",
       "A normal Codex instance is already running",
-      "Close Codex normally and run OpenChatGPTSkin Launcher again.",
+      `Close Codex normally and run ${PRODUCT_IDENTITY.productName} Launcher again.`,
     );
   }
 

@@ -256,7 +256,7 @@ describe("macOS native distribution contract", () => {
       try {
         const output = join(root, "AppIcon.icns");
         await generateMacIcon(
-          "assets/branding/open-chatgpt-skin-icon.svg",
+          "assets/branding/jinmoskin-mark.svg",
           output,
         );
         expect((await stat(output)).size).toBeGreaterThan(0);

@@ -95,12 +95,12 @@ const INSPECTOR_EN: Record<string, string> = {
   "文字颜色会实时计算对比度，低于 4.5:1 时不能保存版本。": "Text contrast is checked live. Versions below 4.5:1 cannot be saved.",
   "背景": "Background",
   "界面素材": "Interface imagery",
-  "为首页建议卡片和账户区域设置图片。清除后恢复 ChatGPT 官方视觉。": "Set images for home suggestions and the account area. Clear a slot to restore the ChatGPT default.",
+  "为首页建议卡片和账户区域设置图片。清除后恢复 Codex 原始视觉。": "Set images for home suggestions and the account area. Clear a slot to restore the Codex default.",
   "上传图片": "Upload image",
   "替换图片": "Replace image",
   "清除": "Clear",
   "使用主题背景": "Use theme background",
-  "官方默认": "ChatGPT default",
+  "原始默认": "Codex default",
   "复用主题背景": "Uses theme background",
   "独立图片": "Custom image",
   "更换自有 / 已授权背景图片": "Replace owned / licensed background",
@@ -160,7 +160,7 @@ const INSPECTOR_EN: Record<string, string> = {
   "强度": "Intensity",
   "透明度": "Opacity",
   "模块布局": "Module layout",
-  "隔离预览与真实 ChatGPT 使用同一布局契约；项目选择保持 ChatGPT 官方大小与位置，仅适配主题配色，其余安全模块可调整主视觉、卡片、输入框宽度、密度、显示、尺寸、对齐和间距。": "The preview and ChatGPT share one layout contract. Project selection keeps the native geometry; other safe modules can adjust hero, cards, composer, density, visibility, sizing, alignment, and spacing.",
+  "隔离预览与真实 Codex 使用同一布局契约；项目选择保持 Codex 原始大小与位置，仅适配主题配色，其余安全模块可调整主视觉、卡片、输入框宽度、密度、显示、尺寸、对齐和间距。": "The preview and Codex share one layout contract. Project selection keeps the native geometry; other safe modules can adjust hero, cards, composer, density, visibility, sizing, alignment, and spacing.",
   "主视觉高度": "Hero height",
   "卡片列数": "Card columns",
   "输入框宽度": "Composer width",
@@ -168,7 +168,7 @@ const INSPECTOR_EN: Record<string, string> = {
   "侧栏密度": "Sidebar density",
   "紧凑": "Compact",
   "舒适": "Comfortable",
-  "当前 ChatGPT 版本的模块顺序受保护": "Module order is protected for this ChatGPT version",
+  "当前 Codex 版本的模块顺序受保护": "Module order is protected for this Codex version",
   "显示": "Visible",
   "（受保护）": " (protected)",
   "尺寸": "Size",
@@ -566,7 +566,7 @@ export function Inspector({
     return (
       <>
         <h2>{tr(locale, "界面素材")}</h2>
-        <p className="inspector-lead">{tr(locale, "为首页建议卡片和账户区域设置图片。清除后恢复 ChatGPT 官方视觉。")}</p>
+        <p className="inspector-lead">{tr(locale, "为首页建议卡片和账户区域设置图片。清除后恢复 Codex 原始视觉。")}</p>
         <div className="interface-image-list">
           {INTERFACE_IMAGE_FIELDS.map((field) => {
             const value = interfaceImagePath(theme, field.target);
@@ -660,7 +660,7 @@ export function Inspector({
     return (
       <>
         <h2>{tr(locale, "模块布局")}</h2>
-        <p className="inspector-lead">{tr(locale, "隔离预览与真实 ChatGPT 使用同一布局契约；项目选择保持 ChatGPT 官方大小与位置，仅适配主题配色，其余安全模块可调整主视觉、卡片、输入框宽度、密度、显示、尺寸、对齐和间距。")}</p>
+        <p className="inspector-lead">{tr(locale, "隔离预览与真实 Codex 使用同一布局契约；项目选择保持 Codex 原始大小与位置，仅适配主题配色，其余安全模块可调整主视觉、卡片、输入框宽度、密度、显示、尺寸、对齐和间距。")}</p>
         <div className="inspector-fields">
           <RangeField label={tr(locale, "主视觉高度")} value={theme.layout.heroHeight} min={180} max={560} step={10} disabled={busy} onChange={(value) => commit((candidate) => { candidate.layout.heroHeight = value; })} />
           <RangeField label={tr(locale, "卡片列数")} value={theme.layout.cardColumns} min={2} max={4} step={1} disabled={busy} onChange={(value) => commit((candidate) => { candidate.layout.cardColumns = value; })} />
@@ -673,7 +673,7 @@ export function Inspector({
             const fixedLayout = FIXED_LAYOUT_MODULES.has(module.id);
             return (
             <article key={module.id}>
-              <header><strong>{locale === "en" ? MODULE_LABELS_EN[module.id] : MODULE_LABELS[module.id]}</strong><span title={tr(locale, "当前 ChatGPT 版本的模块顺序受保护")}><button type="button" disabled>↑</button><button type="button" disabled>↓</button></span></header>
+              <header><strong>{locale === "en" ? MODULE_LABELS_EN[module.id] : MODULE_LABELS[module.id]}</strong><span title={tr(locale, "当前 Codex 版本的模块顺序受保护")}><button type="button" disabled>↑</button><button type="button" disabled>↓</button></span></header>
               <label className="checkbox-field"><input type="checkbox" checked={module.visible} disabled={busy || PROTECTED_MODULES.has(module.id)} onChange={(event) => commit((candidate) => { candidate.layout.modules.find((item) => item.id === module.id)!.visible = event.currentTarget.checked; })} />{tr(locale, "显示")}{PROTECTED_MODULES.has(module.id) ? tr(locale, "（受保护）") : ""}</label>
               <label>{tr(locale, "尺寸")}<select value={module.size} disabled={busy || fixedLayout} onChange={(event) => commit((candidate) => { candidate.layout.modules.find((item) => item.id === module.id)!.size = event.currentTarget.value as typeof module.size; })}><option value="compact">{tr(locale, "紧凑")}</option><option value="regular">{tr(locale, "常规")}</option><option value="expanded">{tr(locale, "展开")}</option></select></label>
               <label>{tr(locale, "对齐")}<select value={module.align} disabled={busy || fixedLayout} onChange={(event) => commit((candidate) => { candidate.layout.modules.find((item) => item.id === module.id)!.align = event.currentTarget.value as typeof module.align; })}><option value="start">{tr(locale, "左侧")}</option><option value="center">{tr(locale, "居中")}</option><option value="end">{tr(locale, "右侧")}</option><option value="stretch">{tr(locale, "拉伸")}</option></select></label>

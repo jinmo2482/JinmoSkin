@@ -1,14 +1,25 @@
 # Third-Party Notices
 
-Status: Foundation-stage inventory, generated and reviewed on 2026-07-22.
+Status: JinmoSkin branding and commercial-asset isolation inventory, reviewed on 2026-07-22.
 
-This file is a notice skeleton for JinmoSkin development. It is not yet a complete bill of materials for a commercial binary, website bundle, or installer. Release artifacts must generate notices from the exact lockfile and staged payload and must include all required copyright, license, and NOTICE texts.
+The `desktop-commercial` release profile requires this file and the repository root `LICENSE` at the root of every staged payload. Source and payload verification fail when either required notice is missing or differs from its approved hash.
+
+This file records the upstream attribution, current direct dependency inventory, known native/runtime obligations, JinmoSkin-created asset evidence, and explicit distribution exclusions. It is not a complete transitive software bill of materials or a claim that every platform-specific binary license obligation has been closed. Each release candidate must still be reconciled against its exact lockfile and final staged payload and must include all applicable copyright, license, and NOTICE texts.
 
 ## Upstream project
 
 JinmoSkin is derived from OpenChatGPTSkin (`https://github.com/u2bo/OpenChatGPTSkin`), baseline commit `9b9e944177e359ee1a4d472f10e5b84e89804957` (`v0.1.0`). OpenChatGPTSkin source code and project documentation are provided under the MIT License, copyright 2026 OpenChatGPTSkin contributors. The repository root `LICENSE` must remain with substantial copies.
 
-The upstream license expressly states that it does not automatically grant rights to built-in theme backgrounds, source images, previews, product screenshots, user-supplied assets, fonts, trademarks, or other third-party material. Those assets are not declared commercially reusable by this notice. See `docs/JINMOSKIN_ASSET_AUDIT.md`.
+The upstream license expressly states that it does not automatically grant rights to built-in theme backgrounds, source images, previews, product screenshots, user-supplied assets, fonts, trademarks, or other third-party material. Those assets are not declared commercially reusable by this notice. See `docs/JINMOSKIN_ASSET_AUDIT.md` and `docs/JINMOSKIN_COMMERCIAL_ASSET_POLICY.md`.
+
+## JinmoSkin-created visual assets
+
+The following assets have JinmoSkin-specific license and provenance evidence. They are not derived from the excluded upstream visual assets:
+
+- `assets/branding/jinmoskin-mark.svg` and `assets/branding/jinmoskin-mark.webp` are original procedural placeholder brand assets. `assets/branding/PROVENANCE.md` records the fixed generator, inputs, encoder versions, file hashes, and raw visual hash.
+- `themes/builtin/jinmo-midnight/` is an original procedural theme. Its `LICENSE.md` provides the file-specific MIT terms, and `PROVENANCE.md` records fixed parameters, encoder versions, file hashes, and raw visual hashes.
+
+The generator uses fixed geometry and colors, no network access, no random input, no fonts, and no third-party visual material. These records support the `jinmoskin-distributable` classification for the recorded bytes; they do not claim rights in any third-party trademark or establish rights for files outside their stated coverage.
 
 ## Direct non-workspace dependencies
 
@@ -47,27 +58,33 @@ Internal `@open-chatgpt-skin/*` workspace package names are intentionally retain
 - Windows release staging can bundle Node.js. Node.js is MIT licensed and ships its own `LICENSE` containing third-party notices. The exact official runtime license from the pinned downloaded artifact must accompany the bundled runtime.
 - The Theme Studio single HTML file embeds browser dependencies. Their applicable notices must be distributed in an About/notices surface or accompanying file even when there is no separate `node_modules` directory in the product.
 
-## Assets, trademarks, and fonts excluded from this notice
+## Non-distributable assets, trademarks, and fonts
 
-This notice grants no rights to:
+The commercial asset policy mechanically excludes the following repository assets from JinmoSkin commercial payloads. This notice grants no rights to them:
 
-- `themes/builtin/**` source images, backgrounds, previews, or their `LicenseRef-*` declarations;
+- `themes/builtin/future-idol-cyan/**`;
+- `themes/builtin/glacier-aurora/**`;
+- `themes/builtin/mountain-mist/**`;
+- `themes/builtin/rose-carpet-star/**`;
 - `docs/assets/concepts/**` or `docs/assets/screenshots/**`;
 - `assets/branding/open-chatgpt-skin-icon.svg`;
 - OpenAI, ChatGPT, Codex, OpenChatGPTSkin, JinmoSkin, or third-party names, logos, characters, likenesses, screenshots, or trademarks;
 - user-uploaded images or future WOFF2 fonts.
 
-The three concept images and current screenshots must be excluded from JinmoSkin commercial distribution. Existing built-in theme media and the upstream SVG icon require replacement or documented permission before release. Merely changing an author or `licenseId` field is not permission.
+The four historical themes remain in the repository as `upstream-fixture` compatibility and development inputs, not as commercial release assets. The old SVG, concept images, and current screenshots are policy-blocked. Renaming, converting, cropping, or changing an author or `licenseId` field is not permission and does not make those bytes distributable.
 
-## Release completion checklist
+## Release obligations
 
-Before any commercial or public release:
+For every commercial or public release candidate:
 
 1. Generate an SPDX or CycloneDX SBOM from the exact production lockfile and staged files.
 2. Scan all transitive dependencies, optional native packages, browser-bundled code, Node.js, libvips, and codecs.
 3. Collect the exact license and NOTICE text required by each distributed component.
 4. Compare the staged payload with the SBOM and fail release on an unreviewed component or license.
-5. Replace or obtain documented rights for every asset listed as blocked in `docs/JINMOSKIN_ASSET_AUDIT.md`.
-6. Distribute this completed notice set with the Windows package and expose it from the website/application About surface.
+5. Run `npm run verify:commercial-assets` against the source tree and the staged payload; do not admit blocked or unclassified assets.
+6. Keep the root `LICENSE`, this file, the bundled Node.js license where applicable, and all component-specific required notices with the distributed payload.
+7. Expose the completed notice set from the website/application About surface where applicable.
+
+The current machine allowlist closes the repository visual-asset boundary for its named release profile. It does not replace the dependency/SBOM work above and does not assert a complete transitive or native-license closure.
 
 JinmoSkin is an independent third-party project and is not affiliated with or endorsed by OpenAI.

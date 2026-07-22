@@ -15,6 +15,46 @@ describe("project documentation", () => {
     }
   });
 
+  it("documents the brand, commercial asset, and compatibility boundaries", async () => {
+    const [brand, assets, migration, notices] = await Promise.all([
+      readFile("docs/JINMOSKIN_BRAND_GUIDE.md", "utf8"),
+      readFile("docs/JINMOSKIN_COMMERCIAL_ASSET_POLICY.md", "utf8"),
+      readFile("docs/JINMOSKIN_IDENTITY_MIGRATION.md", "utf8"),
+      readFile("THIRD_PARTY_NOTICES.md", "utf8"),
+    ]);
+
+    for (const required of [
+      "JinmoSkin",
+      "Independent themes for Codex Desktop",
+      "https://codexskin.jinmotech.com",
+      "JinmoSkin is an independent third-party project and is not affiliated with or endorsed by OpenAI.",
+    ]) {
+      expect(brand).toContain(required);
+    }
+    for (const classification of [
+      "upstream-fixture",
+      "development-demo",
+      "jinmoskin-distributable",
+      "blocked",
+    ]) {
+      expect(assets).toContain(classification);
+    }
+    expect(assets).toContain("npm run verify:commercial-assets");
+    expect(assets).toContain("config/commercial-assets.json");
+    for (const retained of [
+      "@open-chatgpt-skin/*",
+      ".ocskin",
+      "OpenChatGPTSkin",
+      "Inno Setup AppId",
+      "release-manifest",
+    ]) {
+      expect(migration).toContain(retained);
+    }
+    expect(notices).toContain("copyright 2026 OpenChatGPTSkin contributors");
+    expect(notices).toContain("themes/builtin/jinmo-midnight/");
+    expect(notices).toContain("`desktop-commercial` release profile requires this file");
+  });
+
   it("documents format limits, rights, and all catalog IDs", async () => {
     const [readme, text] = await Promise.all([
       readFile("README.md", "utf8"),
@@ -37,6 +77,7 @@ describe("project documentation", () => {
       "rose-carpet-star",
       "mountain-mist",
       "glacier-aurora",
+      "jinmo-midnight",
     ]) {
       expect(text).toContain(required);
     }
@@ -62,18 +103,16 @@ describe("project documentation", () => {
     for (const required of [
       "Windows 兼容性门已通过",
       "npm run runtime -- list-themes",
-      "npm run runtime -- launch --theme mountain-mist",
-      "npm run runtime -- switch --theme glacier-aurora",
+      "npm run runtime -- launch --theme jinmo-midnight",
+      "npm run runtime -- switch --theme personal-theme --version 1.0.0",
       "npm run runtime -- import --theme-file",
       "npm run runtime -- pause",
       "npm run runtime -- resume",
       "npm run runtime -- restore",
       "npm run runtime:acceptance -- --begin",
       "npm run runtime:acceptance -- --finalize",
-      "future-idol-cyan",
-      "rose-carpet-star",
-      "mountain-mist",
-      "glacier-aurora",
+      "jinmo-midnight",
+      "商业素材 allowlist",
       "npm run runtime:probe -- --record-evidence",
       "npm run runtime:probe -- --finalize",
       "127.0.0.1",
@@ -119,7 +158,7 @@ describe("project documentation", () => {
     expect(studio).toContain("单版本或整个个人主题删除");
   });
 
-  it("ships bilingual release documentation, custom-theme prompts, and screenshots", async () => {
+  it("ships bilingual JinmoSkin documentation while retaining audited fixtures", async () => {
     const [readme, readmeEn, guide, guideEn, contributing, license, macRuntime, macRuntimeEn, releaseNotes] = await Promise.all([
       readFile("README.md", "utf8"),
       readFile("README.en.md", "utf8"),
@@ -133,30 +172,48 @@ describe("project documentation", () => {
     ]);
 
     for (const required of [
+      "# JinmoSkin",
       "README.en.md",
-      "status-stable",
+      "Independent themes for Codex Desktop",
+      "https://codexskin.jinmotech.com",
+      "https://github.com/jinmo2482/JinmoSkin",
+      "https://github.com/jinmo2482/JinmoSkin/issues",
+      "themes/builtin/jinmo-midnight/preview.webp",
+      "docs/JINMOSKIN_BRAND_GUIDE.md",
+      "docs/JINMOSKIN_COMMERCIAL_ASSET_POLICY.md",
+      "docs/JINMOSKIN_IDENTITY_MIGRATION.md",
       "docs/custom-theme-guide.md",
-      "docs/assets/screenshots/theme-studio.webp",
-      "docs/assets/screenshots/index1.webp",
-      "docs/assets/screenshots/index2.webp",
-      "docs/assets/concepts/yua-mikami.png",
-      "docs/assets/concepts/ichigo-hoshimiya.png",
-      "docs/assets/concepts/super-saiyan-goku.png",
       "CONTRIBUTING.md",
       "MIT License",
+      "JinmoSkin is an independent third-party project and is not affiliated with or endorsed by OpenAI.",
     ]) {
       expect(readme).toContain(required);
     }
-    expect(readmeEn).toContain("README.md");
-    expect(readme).toContain("[![LINUX DO 社区]");
-    expect(readmeEn).toContain("[![LINUX DO Community]");
-    expect(readme).toContain("https://linux.do/");
-    expect(readmeEn).toContain("https://linux.do/");
-    expect(readme).toContain("# OpenChatGPTSkin");
-    expect(readmeEn).toContain("# OpenChatGPTSkin");
-    expect(contributing).toContain("OpenChatGPTSkin");
-    expect(guide).toContain("OpenChatGPTSkin 自定义主题指南");
-    expect(guideEn).toContain("OpenChatGPTSkin Custom Theme Guide");
+    for (const required of [
+      "# JinmoSkin",
+      "README.md",
+      "Independent themes for Codex Desktop",
+      "https://codexskin.jinmotech.com",
+      "https://github.com/jinmo2482/JinmoSkin",
+      "themes/builtin/jinmo-midnight/preview.webp",
+      "docs/JINMOSKIN_BRAND_GUIDE.md",
+      "docs/JINMOSKIN_COMMERCIAL_ASSET_POLICY.md",
+      "docs/JINMOSKIN_IDENTITY_MIGRATION.md",
+      "JinmoSkin is an independent third-party project and is not affiliated with or endorsed by OpenAI.",
+    ]) {
+      expect(readmeEn).toContain(required);
+    }
+    for (const brandedReadme of [readme, readmeEn]) {
+      expect(brandedReadme.match(/!\[[^\]]*\]\(([^)]+)\)/g)).toEqual([
+        expect.stringContaining("themes/builtin/jinmo-midnight/preview.webp"),
+      ]);
+      expect(brandedReadme).not.toMatch(
+        /docs\/assets\/(?:concepts|screenshots)|(?:future-idol-cyan|rose-carpet-star|mountain-mist|glacier-aurora)\.(?:png|webp)/,
+      );
+    }
+    expect(contributing).toContain("JinmoSkin");
+    expect(guide).toContain("JinmoSkin 自定义主题指南");
+    expect(guideEn).toContain("JinmoSkin Custom Theme Guide");
     expect(readmeEn).toContain("docs/custom-theme-guide.en.md");
     expect(readme).toContain("docs/runtime-macos.md");
     expect(readmeEn).toContain("docs/runtime-macos.en.md");

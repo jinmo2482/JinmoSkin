@@ -5,9 +5,9 @@ import type {
   ServerResponse,
 } from "node:http";
 import { fileURLToPath } from "node:url";
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import { THEME_CORE_VERSION } from "@open-chatgpt-skin/theme-core";
 import type { StudioRuntimeStatus } from "@open-chatgpt-skin/theme-studio-core";
-import { OPEN_CHATGPT_SKIN_REPOSITORY_URL } from "@open-chatgpt-skin/theme-studio-core";
 import { createServer as createViteServer } from "vite";
 import { startThemeStudioServer } from "./server.js";
 import type { ThemeStudioWorkspace } from "./workspace.js";
@@ -87,7 +87,7 @@ export async function startThemeStudioDevHost(
   const server = await startThemeStudioServer({
     studioVersion: THEME_CORE_VERSION,
     repositoryUrl: process.env.OPEN_CHATGPT_SKIN_REPOSITORY_URL ??
-      OPEN_CHATGPT_SKIN_REPOSITORY_URL,
+      PRODUCT_IDENTITY.repositoryUrl,
     runtimeStatus: dependencies.runtimeStatus,
     ...(dependencies.workspace ? { workspace: dependencies.workspace } : {}),
     indexHtml: "<!doctype html><title>Theme Studio</title>",

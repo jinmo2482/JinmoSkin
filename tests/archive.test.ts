@@ -73,6 +73,12 @@ describe("ocskin archive", () => {
     expect((await unpackTheme(packTheme(bundle))).theme).toEqual(bundle.theme);
   });
 
+  it("packs identical bundles into byte-identical archives", () => {
+    const bundle = validateThemeBundle(theme, new Map([["assets/background.png", png]]));
+    expect(Buffer.from(packTheme(bundle)).equals(Buffer.from(packTheme(bundle))))
+      .toBe(true);
+  });
+
   it("round-trips shared and custom interface imagery without duplicating files", async () => {
     const migrated = validateThemeBundle(theme, new Map([
       ["assets/background.png", png],

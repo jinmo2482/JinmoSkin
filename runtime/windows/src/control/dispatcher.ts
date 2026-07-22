@@ -1,3 +1,4 @@
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import { runtimeErrorCode, type RuntimeErrorCode } from "../errors.js";
 import type { RecentRequest, RuntimeStateStore } from "../state.js";
 import { RuntimeController } from "../controller/runtime-controller.js";
@@ -32,7 +33,7 @@ function errorMessage(code: RuntimeErrorCode): string {
     return "Codex process identity could not be inspected safely.";
   }
   if (code === "ADAPTER_INCOMPATIBLE") {
-    return "The installed Codex UI is not compatible with this OpenChatGPTSkin adapter.";
+    return `The installed Codex UI is not compatible with this ${PRODUCT_IDENTITY.productName} adapter.`;
   }
   if (code === "INTERNAL") return "The Runtime command could not be completed.";
   return "The Runtime command was rejected safely.";
@@ -48,7 +49,7 @@ function errorNextAction(code: RuntimeErrorCode): string {
       "PROCESS_INSPECTION_DENIED with the installed Codex version.";
   }
   if (code === "ADAPTER_INCOMPATIBLE") {
-    return "Update OpenChatGPTSkin before retrying. If no update is available, report " +
+    return `Update ${PRODUCT_IDENTITY.productName} before retrying. If no update is available, report ` +
       "ADAPTER_INCOMPATIBLE with the installed Codex version.";
   }
   return "Review Runtime status and retry with a new request ID.";

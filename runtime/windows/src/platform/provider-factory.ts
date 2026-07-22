@@ -1,3 +1,4 @@
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import type { RuntimePaths } from "../paths.js";
 import type { DesktopRuntimeProvider } from "../types.js";
 import { RuntimeError } from "../errors.js";
@@ -17,6 +18,6 @@ export function createProductionDesktopProvider(
   throw new RuntimeError(
     "RUNTIME_ENVIRONMENT_INVALID",
     `Unsupported desktop platform: ${platform}`,
-    "Use OpenChatGPTSkin on Windows or macOS.",
+    `Use ${PRODUCT_IDENTITY.productName} on Windows or macOS.`,
   );
 }

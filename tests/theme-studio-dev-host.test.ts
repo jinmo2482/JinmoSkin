@@ -65,7 +65,12 @@ describe("Theme Studio development host", () => {
     const contentSecurityPolicy = response.headers.get("content-security-policy");
 
     expect(response.status).toBe(200);
-    expect(html).toContain("OpenChatGPTSkin Theme Studio");
+    expect(html).toContain("JinmoSkin Theme Studio");
+    expect(html).toContain(
+      "JinmoSkin is an independent third-party project and is not affiliated with or endorsed by OpenAI.",
+    );
+    expect(html).toContain('meta name="project-disclaimer"');
+    expect(html).not.toContain("__PRODUCT_");
     expect(html).toContain("/@vite/client");
     expect(contentSecurityPolicy).toMatch(
       /script-src 'self' 'nonce-[A-Za-z0-9+/=]+'/,

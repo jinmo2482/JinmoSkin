@@ -5,6 +5,7 @@
     "outDir": "dist"
   },
   "references": [
+    { "path": "../../packages/product-identity" },
     { "path": "../../packages/cdp-adapter" },
     { "path": "../../packages/theme-schema" },
     { "path": "../../packages/theme-core" },

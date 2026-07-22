@@ -15,6 +15,8 @@ import {
   acceptReleasePayload,
   verifyReleasePayload,
 } from "../scripts/release/acceptance.js";
+import { DESKTOP_COMMERCIAL_PROFILE } from
+  "../scripts/commercial-assets.js";
 import {
   readReleaseManifest,
   stageReleasePayload,
@@ -22,13 +24,12 @@ import {
 } from "../scripts/release/payload.js";
 
 const roots: string[] = [];
-const themeIds = [
-  "future-idol-cyan",
-  "rose-carpet-star",
-  "mountain-mist",
-  "glacier-aurora",
-] as const;
+const themeIds = ["jinmo-midnight"] as const;
 const buildCommit = "0123456789abcdef0123456789abcdef01234567";
+const validWebp = Buffer.from(
+  "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==",
+  "base64",
+);
 
 afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) =>
@@ -55,6 +56,9 @@ async function createReleaseFixture(): Promise<{
     mkdir(join(workspaceRoot, "apps", "theme-studio", "dist"), { recursive: true }),
     mkdir(join(workspaceRoot, "runtime", "theme-studio-service", "dist"), { recursive: true }),
     mkdir(join(workspaceRoot, "themes", "builtin"), { recursive: true }),
+    mkdir(join(workspaceRoot, "assets", "branding"), { recursive: true }),
+    mkdir(join(workspaceRoot, "docs", "assets"), { recursive: true }),
+    mkdir(join(workspaceRoot, "config"), { recursive: true }),
     mkdir(join(workspaceRoot, "node-runtime"), { recursive: true }),
   ]);
 
@@ -96,6 +100,16 @@ async function createReleaseFixture(): Promise<{
     writeFile(join(workspaceRoot, "README.md"), "# OpenChatGPTSkin\n", "utf8"),
     writeFile(join(workspaceRoot, "README.en.md"), "# OpenChatGPTSkin\n", "utf8"),
     writeFile(join(workspaceRoot, "LICENSE"), "MIT\n", "utf8"),
+    writeFile(
+      join(workspaceRoot, "THIRD_PARTY_NOTICES.md"),
+      "# Third-party notices\n\nNo third-party theme assets are distributed.\n",
+      "utf8",
+    ),
+    writeFile(
+      join(workspaceRoot, "assets", "branding", "jinmoskin-mark.svg"),
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#25d9ff" d="M2 2h28v28H2z"/></svg>\n',
+      "utf8",
+    ),
     writeFile(join(workspaceRoot, "node-runtime", "LICENSE"), "Node.js license\n", "utf8"),
   ]);
   await copyFile(process.execPath, join(workspaceRoot, "node-runtime", "node.exe"));
@@ -166,16 +180,34 @@ process.once("SIGTERM", () => server.close());
   for (const id of themeIds) {
     const directory = join(workspaceRoot, "themes", "builtin", id);
     await mkdir(join(directory, "assets"), { recursive: true });
+    const themeDocument = Buffer.from(`${JSON.stringify({
+      schemaVersion: 3,
+      kind: "theme",
+      id,
+      name: "Jinmo Midnight",
+      version: "1.0.0",
+      assets: { background: "assets/background.webp" },
+      rights: {
+        licenseId: "MIT",
+        attribution: "JinmoSkin Contributors",
+        localOnly: false,
+      },
+    }, null, 2)}\n`);
     const files = new Map<string, Uint8Array>([
-      ["theme.json", Buffer.from(JSON.stringify({ id, version: "1.0.0" }))],
-      ["assets/background.webp", Buffer.from(`background:${id}`)],
-      ["preview.webp", Buffer.from(`preview:${id}`)],
+      ["theme.json", themeDocument],
+      ["assets/background.webp", validWebp],
+      ["preview.webp", validWebp],
     ]);
     for (const [relativePath, bytes] of files) {
       await writeFile(join(directory, ...relativePath.split("/")), bytes);
     }
     await writeFile(join(directory, "source.png"), `authoring:${id}`, "utf8");
     await writeFile(join(directory, "LICENSE.md"), `License for ${id}\n`, "utf8");
+    await writeFile(
+      join(directory, "PROVENANCE.md"),
+      "Generated locally without third-party visual assets.\n",
+      "utf8",
+    );
     await writeJson(join(directory, "manifest.json"), {
       schemaVersion: 1,
       themeId: id,
@@ -201,6 +233,67 @@ process.once("SIGTERM", () => server.close());
     schemaVersion: 1,
     builtins,
     recipes: [],
+  });
+
+  const distributablePaths = new Set([
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "assets/branding/jinmoskin-mark.svg",
+    "themes/builtin/jinmo-midnight/theme.json",
+    "themes/builtin/jinmo-midnight/manifest.json",
+    "themes/builtin/jinmo-midnight/LICENSE.md",
+    "themes/builtin/jinmo-midnight/PROVENANCE.md",
+    "themes/builtin/jinmo-midnight/assets/background.webp",
+    "themes/builtin/jinmo-midnight/preview.webp",
+  ]);
+  const classifiedPaths = [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "assets/branding/jinmoskin-mark.svg",
+    "themes/catalog.json",
+    "themes/builtin/jinmo-midnight/theme.json",
+    "themes/builtin/jinmo-midnight/manifest.json",
+    "themes/builtin/jinmo-midnight/LICENSE.md",
+    "themes/builtin/jinmo-midnight/PROVENANCE.md",
+    "themes/builtin/jinmo-midnight/assets/background.webp",
+    "themes/builtin/jinmo-midnight/preview.webp",
+    "themes/builtin/jinmo-midnight/source.png",
+  ];
+  await writeJson(join(workspaceRoot, "config", "commercial-assets.json"), {
+    schemaVersion: 1,
+    monitoredRoots: ["assets", "themes", "docs/assets"],
+    files: await Promise.all(classifiedPaths.map(async (path) => {
+      const bytes = await readFile(join(workspaceRoot, ...path.split("/")));
+      const distributable = distributablePaths.has(path);
+      return {
+        path,
+        classification: distributable
+          ? "jinmoskin-distributable"
+          : "development-demo",
+        sha256: sha256(bytes),
+        mediaType: path.endsWith(".svg")
+          ? "image/svg+xml"
+          : path.endsWith(".webp")
+          ? "image/webp"
+          : null,
+        releaseTargets: distributable
+          ? [DESKTOP_COMMERCIAL_PROFILE]
+          : [],
+      };
+    })),
+    themes: [{
+      id: "jinmo-midnight",
+      path: "themes/builtin/jinmo-midnight",
+      classification: "jinmoskin-distributable",
+      releaseTargets: [DESKTOP_COMMERCIAL_PROFILE],
+    }],
+    profiles: {
+      [DESKTOP_COMMERCIAL_PROFILE]: {
+        assetPaths: ["assets/branding/jinmoskin-mark.svg"],
+        themeIds: [...themeIds],
+        rootNotices: ["LICENSE", "THIRD_PARTY_NOTICES.md"],
+      },
+    },
   });
 
   return {
@@ -266,6 +359,9 @@ describe("Release Acceptance", () => {
         "apps/theme-studio/dist/index.html",
         "runtime/node.exe",
         "runtime/LICENSE",
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.md",
+        "assets/branding/jinmoskin-mark.svg",
         "themes/catalog.json",
       ]),
     );
@@ -291,7 +387,7 @@ describe("Release Acceptance", () => {
       releaseRoot,
       "themes",
       "builtin",
-      "mountain-mist",
+      "jinmo-midnight",
       "source.png",
     ))).rejects.toMatchObject({ code: "ENOENT" });
 
@@ -318,7 +414,7 @@ describe("Release Acceptance", () => {
       version: "0.1.0-alpha.1",
       target: { platform: "win32", arch: "x64" },
       uiVerified: true,
-      themesVerified: 4,
+      themesVerified: 1,
       imageProcessingVerified: true,
       gracefulExitVerified: true,
       steps: {
@@ -401,13 +497,15 @@ describe("Release Acceptance", () => {
       fixture.workspaceRoot,
       "themes",
       "builtin",
-      "mountain-mist",
+      "jinmo-midnight",
       "assets",
       "background.webp",
     ), "tampered", "utf8");
 
     await expect(stageReleasePayload(releaseOptions(fixture, releaseRoot)))
-      .rejects.toThrow("Theme asset failed manifest verification: mountain-mist");
+      .rejects.toThrow(
+        "Commercial asset SHA-256 mismatch for themes/builtin/jinmo-midnight/assets/background.webp",
+      );
   });
 
   it("rejects a missing production dependency", async () => {

@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import { ThemeStudioApp } from "./App.js";
 import {
   createHttpStudioBridge,
@@ -28,7 +29,7 @@ async function start(): Promise<void> {
       <main className="studio-fatal" role="alert">
         <h1>Theme Studio 无法启动</h1>
         <p>
-          本地安全会话无效。请从 OpenChatGPTSkin 启动器重新打开 Theme Studio。
+          本地安全会话无效。请从 {PRODUCT_IDENTITY.productName} 启动器重新打开 Theme Studio。
         </p>
       </main>,
     );

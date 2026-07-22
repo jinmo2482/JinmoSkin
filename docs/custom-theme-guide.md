@@ -1,4 +1,4 @@
-# OpenChatGPTSkin 自定义主题指南
+# JinmoSkin 自定义主题指南
 
 [简体中文](custom-theme-guide.md) · [English](custom-theme-guide.en.md) · [返回 README](../README.md)
 
@@ -60,10 +60,10 @@
 
 ### 2. 可复制的 AI 封装提示词
 
-把背景图附加给 Codex/编码 Agent，并在 OpenChatGPTSkin 仓库根目录使用下面的提示词。替换尖括号中的内容：
+把背景图附加给 Codex/编码 Agent，并在 JinmoSkin 仓库根目录使用下面的提示词。替换尖括号中的内容：
 
 ```text
-你正在 OpenChatGPTSkin 仓库中工作。请把我提供的本地素材封装成一个安全、可验证的
+你正在 JinmoSkin 仓库中工作。请把我提供的本地素材封装成一个安全、可验证的
 Theme Schema v3 主题和 .ocskin 文件，不要修改 Runtime、Theme Studio 或其他业务代码。
 
 主题要求：
@@ -80,7 +80,7 @@ Theme Schema v3 主题和 .ocskin 文件，不要修改 Runtime、Theme Studio �
 - 是否仅本地使用：<true / false>
 
 实施约束：
-1. 完整阅读 docs/theme-format.md，并以 themes/builtin/mountain-mist 为结构参考。
+1. 完整阅读 docs/theme-format.md，并以 themes/builtin/jinmo-midnight 为结构参考。
 2. 在一个新的主题目录中创建 theme.json、assets/ 和可选 preview.webp。
 3. 只使用我明确提供的本地 PNG/JPEG/WebP/WOFF2 素材，不下载网络资源。
 4. 不写 JavaScript、HTML、CSS、可执行文件、任意 DOM 选择器或隐藏 fallback。
@@ -198,7 +198,7 @@ Theme Studio 会显示对比度和 Schema 检查。任何错误都会阻止保�
 
 遮罩越低背景越清晰，但文字可读性会下降。先确定文字安全区，再降低遮罩。
 
-在“界面素材”中可以分别配置用户头像和四个建议卡片图片。每个槽位支持上传/替换、清除或复用主题背景；清除后恢复 ChatGPT 官方视觉。头像会归一化为 `256×256 WebP`，建议卡片图片会归一化为 `192×192 WebP`，修改只进入当前草稿，仍需点击“保存版本”才会产生新版本。
+在“界面素材”中可以分别配置用户头像和四个建议卡片图片。每个槽位支持上传/替换、清除或复用主题背景；清除后恢复 Codex 官方视觉。头像会归一化为 `256×256 WebP`，建议卡片图片会归一化为 `192×192 WebP`，修改只进入当前草稿，仍需点击“保存版本”才会产生新版本。
 
 ### 5. 字体、装饰和布局
 

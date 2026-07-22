@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { PRODUCT_IDENTITY } from "@open-chatgpt-skin/product-identity";
 import { THEME_CORE_VERSION } from "@open-chatgpt-skin/theme-core";
 import type { StudioRuntimeStatus } from "@open-chatgpt-skin/theme-studio-core";
 import {
-  OPEN_CHATGPT_SKIN_REPOSITORY_URL,
   STUDIO_CSP_NONCE_PLACEHOLDER,
   StudioError,
 } from "@open-chatgpt-skin/theme-studio-core";
@@ -29,7 +29,7 @@ export async function startThemeStudioProductionHost(
     throw new StudioError(
       "INTERNAL",
       "Production Theme Studio is missing its CSP nonce placeholder",
-      "Rebuild the Theme Studio release assets before starting OpenChatGPTSkin.",
+      `Rebuild the Theme Studio release assets before starting ${PRODUCT_IDENTITY.productName}.`,
     );
   }
 
@@ -43,7 +43,7 @@ export async function startThemeStudioProductionHost(
     studioVersion: dependencies.studioVersion ?? THEME_CORE_VERSION,
     repositoryUrl: dependencies.repositoryUrl ??
       process.env.OPEN_CHATGPT_SKIN_REPOSITORY_URL ??
-      OPEN_CHATGPT_SKIN_REPOSITORY_URL,
+      PRODUCT_IDENTITY.repositoryUrl,
     runtimeStatus: dependencies.runtimeStatus,
     ...(dependencies.workspace ? { workspace: dependencies.workspace } : {}),
     indexHtml,

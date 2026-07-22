@@ -332,13 +332,51 @@ export async function acceptReleasePayload(
     "dist",
     "cli.js",
   );
+  const acceptanceThemeId = manifest.themes[0];
+  if (!acceptanceThemeId) {
+    throw new Error("Release manifest has no theme available for acceptance");
+  }
+  const releaseCatalog = jsonBody<{
+    builtins: { id: string; path: string }[];
+  }>({
+    status: 200,
+    headers: {},
+    body: await readFile(join(releaseRoot, "themes", "catalog.json")),
+  });
+  const acceptanceTheme = releaseCatalog.builtins.find(
+    (theme) => theme.id === acceptanceThemeId,
+  );
+  if (!acceptanceTheme || !acceptanceTheme.path.startsWith("builtin/") ||
+    acceptanceTheme.path.includes("\\") ||
+    acceptanceTheme.path.split("/").some((part) =>
+      !part || part === "." || part === ".."
+    )) {
+    throw new Error("Release acceptance theme is missing from the catalog");
+  }
+  const acceptanceThemeDocument = jsonBody<{
+    assets?: { background?: string };
+  }>({
+    status: 200,
+    headers: {},
+    body: await readFile(join(
+      releaseRoot,
+      "themes",
+      ...acceptanceTheme.path.split("/"),
+      "theme.json",
+    )),
+  });
+  const acceptanceBackground = acceptanceThemeDocument.assets?.background;
+  if (!acceptanceBackground || acceptanceBackground.includes("\\") ||
+    acceptanceBackground.split("/").some((part) =>
+      !part || part === "." || part === ".."
+    )) {
+    throw new Error("Release acceptance theme has no safe background asset");
+  }
   const acceptanceImage = await readFile(join(
     releaseRoot,
     "themes",
-    "builtin",
-    "mountain-mist",
-    "assets",
-    "background.webp",
+    ...acceptanceTheme.path.split("/"),
+    ...acceptanceBackground.split("/"),
   ));
   const childEnvironment = isolatedChildEnvironment(
     nodeExecutable,
@@ -448,7 +486,8 @@ export async function acceptReleasePayload(
       manifest.themes.some((id) => !themes.some((theme) => theme.ref.id === id))) {
       throw new Error("Theme catalog does not match the Release manifest");
     }
-    const source = themes.find((theme) => theme.ref.id === "mountain-mist")!;
+    const source = themes.find((theme) => theme.ref.id === acceptanceThemeId);
+    if (!source) throw new Error("Acceptance theme is missing from the Runtime catalog");
     const created = await httpRequest(`${origin}/api/drafts`, {
       method: "POST",
       headers: mutationHeaders,

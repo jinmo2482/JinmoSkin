@@ -149,7 +149,10 @@ describe("Theme Studio home", () => {
     expect(screen.getByRole("heading", { name: "我的主题" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "更多主题" })).toBeVisible();
     expect(await screen.findAllByRole("button", { name: /主题描述/ })).toHaveLength(4);
-    expect(screen.getAllByText("OpenChatGPTSkin").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("JinmoSkin").length).toBeGreaterThan(0);
+    expect(screen.getByText(
+      "JinmoSkin is an independent third-party project and is not affiliated with or endorsed by OpenAI.",
+    )).toBeVisible();
     expect(screen.getAllByText("v1.2.2").length).toBeGreaterThan(0);
     expect(document.querySelector(".home-product-logo")).toBeInTheDocument();
     expect(document.querySelector(".home-theme-art img")).not.toBeInTheDocument();
@@ -252,9 +255,9 @@ describe("Theme Studio application shell", () => {
     await waitFor(() => expect(within(screen.getByRole("region", { name: "主题与工具" }))
       .getByText("山岚云海")).toBeVisible());
     expect(screen.getByRole("button", { name: "保存版本" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "应用到 ChatGPT" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "应用到 Codex" })).toBeDisabled();
     expect(screen.getByText("我们应该在示例工作区中做些什么？")).toBeVisible();
-    expect(screen.getByText("默认 ChatGPT Desktop 预览 · 选择主题后开始同步调整"))
+    expect(screen.getByText("默认 Codex Desktop 预览 · 选择主题后开始同步调整"))
       .toBeVisible();
   });
 
@@ -525,11 +528,11 @@ describe("Theme Studio application shell", () => {
     vi.mocked(studioBridge.applyTheme).mockReturnValueOnce(applied.promise);
 
     render(<ThemeStudioApp bootstrap={bootstrap} bridge={studioBridge} />);
-    const applyButton = await screen.findByRole("button", { name: "应用到 ChatGPT" });
+    const applyButton = await screen.findByRole("button", { name: "应用到 Codex" });
     fireEvent.click(applyButton);
 
     expect(await screen.findByRole("button", { name: "正在应用…" })).toBeDisabled();
-    expect(screen.getByText("正在应用已保存的主题，ChatGPT 启动可能需要数秒…")).toBeVisible();
+    expect(screen.getByText("正在应用已保存的主题，Codex 启动可能需要数秒…")).toBeVisible();
 
     const ref = { id: current.theme.id, version: "1.0.0" };
     await act(async () => {
@@ -553,7 +556,7 @@ describe("Theme Studio application shell", () => {
     expect(await screen.findByText(`已应用 ${ref.id}@${ref.version}`)).toBeVisible();
   });
 
-  it("restores the original ChatGPT appearance from the toolbar", async () => {
+  it("restores the original Codex appearance from the toolbar", async () => {
     const activeBootstrap = {
       ...bootstrap,
       runtime: {
@@ -581,9 +584,9 @@ describe("Theme Studio application shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "恢复原始皮肤" }));
 
     await waitFor(() => expect(studioBridge.restoreRuntime).toHaveBeenCalledOnce());
-    expect(await screen.findByText("已恢复 ChatGPT 原始皮肤，请正常退出 ChatGPT 完成清理。"))
+    expect(await screen.findByText("已恢复 Codex 原始皮肤，请正常退出 Codex 完成清理。"))
       .toBeVisible();
-    expect(screen.getByText("等待 ChatGPT 正常退出")).toBeVisible();
+    expect(screen.getByText("等待 Codex 正常退出")).toBeVisible();
   });
 
   it("shows only the latest card for each personal theme", async () => {

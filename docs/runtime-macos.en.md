@@ -2,12 +2,12 @@
 
 [简体中文](runtime-macos.md) · [Back to README](../README.en.md)
 
-OpenChatGPTSkin now has a macOS Runtime adapter. Theme Studio, the theme engine, CDP Adapter, Controller, and recovery state machine are shared with Windows. A macOS provider owns application discovery, process inspection, launching, directory permissions, and the local control channel.
+JinmoSkin now has a macOS Runtime adapter. Theme Studio, the theme engine, CDP Adapter, Controller, and recovery state machine are shared with Windows. A macOS provider owns application discovery, process inspection, launching, directory permissions, and the local control channel.
 
 > [!WARNING]
 > The implementation passes TypeScript, unit tests, and macOS command-contract tests on Windows. It has not yet completed the visual Codex loop on a real Mac. Publish it as a developer preview; do not treat expected behavior in this document as real-device evidence.
 
-GitHub Actions assembles bundled Node.js, native `sharp`, the single-file Theme Studio, and all four themes on separate macOS x64 and ARM64 runners. It creates architecture-specific DMGs and `.tar.gz` archives, then runs payload, portable-archive, app-bundle, Mach-O architecture, DMG mount, and full Theme Studio Release Acceptance. Tag builds attach these artifacts to GitHub Releases as explicitly unsigned developer previews. Manual `workflow_dispatch` runs upload test artifacts but never create a Release.
+GitHub Actions assembles bundled Node.js, native `sharp`, the single-file Theme Studio, and the commercial-asset-allowlisted theme catalog (currently `jinmo-midnight`) on separate macOS x64 and ARM64 runners. It creates architecture-specific DMGs and `.tar.gz` archives, then runs payload, portable-archive, app-bundle, Mach-O architecture, DMG mount, and full Theme Studio Release Acceptance. Tag builds attach these artifacts to GitHub Releases as explicitly unsigned developer previews. Manual `workflow_dispatch` runs upload test artifacts but never create a Release.
 
 ## Requirements
 
@@ -27,24 +27,24 @@ It also documents the macOS app log directory as `~/Library/Logs/com.openai.code
 
 ## Install the unsigned preview
 
-1. On Apple Silicon (M-series), download `OpenChatGPTSkin_0.1.0_macos_arm64.dmg`. On an Intel Mac, download `OpenChatGPTSkin_0.1.0_macos_x64.dmg`. Intel x64 still requires a matching official Codex build and real-device evidence.
+1. On Apple Silicon (M-series), download `OpenChatGPTSkin_0.1.0_macos_arm64.dmg`. On an Intel Mac, download `OpenChatGPTSkin_0.1.0_macos_x64.dmg`. These `OpenChatGPTSkin_*` filenames are compatibility identities retained for the existing release and upgrade chain; the current product brand is JinmoSkin. Intel x64 still requires a matching official Codex build and real-device evidence.
 2. Run `shasum -a 256 <filename>` and compare it with `checksums.txt` from the GitHub Release.
-3. Open the DMG and drag `OpenChatGPTSkin.app` to Applications.
+3. Open the DMG and drag the compatibility-named `OpenChatGPTSkin.app` to Applications.
 4. On first launch, Control-click the app, choose **Open**, and confirm the standard macOS prompt.
 
-OpenChatGPTSkin is not yet Developer ID signed or notarized. Do not disable Gatekeeper, use `xattr` to remove quarantine metadata, or change global security settings. Program resources inside the app bundle are an immutable release payload. Personal themes, drafts, Runtime state, and logs remain under `~/Library/Application Support/OpenChatGPTSkin`; replacing or deleting the `.app` does not automatically delete them.
+JinmoSkin's compatibility-named app bundle is not yet Developer ID signed or notarized. Do not disable Gatekeeper, use `xattr` to remove quarantine metadata, or change global security settings. Program resources inside the app bundle are an immutable release payload. Personal themes, drafts, Runtime state, and logs remain under `~/Library/Application Support/OpenChatGPTSkin`; this frozen compatibility path preserves in-place upgrades and existing data, and replacing or deleting the `.app` does not automatically delete them.
 
 Maintainers can manually run the **Build and Release** workflow through `workflow_dispatch`. Native ARM64/x64 runners generate test DMGs, but a manual run never creates a tag or GitHub Release.
 
 ## Usage
 
-Installed users start OpenChatGPTSkin from Applications, then apply, switch, or restore themes in the browser-based Theme Studio. Source-mode commands are the same on both platforms:
+Installed users start JinmoSkin through the compatibility-named `OpenChatGPTSkin.app` in Applications, then apply, switch, or restore themes in the browser-based Theme Studio. Source-mode commands are the same on both platforms:
 
 ```bash
 npm run studio:dev
 npm run runtime -- list-themes
-npm run runtime -- launch --theme mountain-mist
-npm run runtime -- switch --theme glacier-aurora
+npm run runtime -- launch --theme jinmo-midnight
+npm run runtime -- switch --theme personal-theme --version 1.0.0
 npm run runtime -- status
 npm run runtime -- pause
 npm run runtime -- resume
@@ -65,11 +65,11 @@ npm run runtime -- import --theme-file "$HOME/Themes/personal-theme.ocskin"
 - Derive the GUI entry from the verified bundle's `CFBundleExecutable`; never accept an arbitrary executable path from the command line.
 - Require CDP to listen only on `127.0.0.1`, then trace the `lsof` owner through its process ancestors to the managed Codex root.
 - Store Runtime data in `~/Library/Application Support/OpenChatGPTSkin`; directories must be owned by the current UID with mode `0700`.
-- Use `/tmp/OpenChatGPTSkin-<identity-hash>.sock` without exposing the raw UID; the socket must be owned by the current UID with mode `0600`.
+- Keep the compatibility endpoint `/tmp/OpenChatGPTSkin-<identity-hash>.sock` without exposing the raw UID; the socket must be owned by the current UID with mode `0600`, and its name must not migrate with the display brand.
 - Never modify `Codex.app`, `app.asar`, account/API settings, project files, or chat content.
 - Fail with a structured error on any identity, signature, notarization, endpoint, process-tree, DOM, or cleanup mismatch; do not silently fall back.
 
-Enumerating macOS windows normally requires Accessibility consent. OpenChatGPTSkin does not request that broad permission for theming. Activation readiness is established by bundle activation, the managed root, and its loopback CDP process tree.
+Enumerating macOS windows normally requires Accessibility consent. JinmoSkin does not request that broad permission for theming. Activation readiness is established by bundle activation, the managed root, and its loopback CDP process tree.
 
 ## Platform differences
 
@@ -88,7 +88,7 @@ The historical path and package name `runtime/windows` / `@open-chatgpt-skin/win
 
 Use a test account/workspace with no private projects or sensitive chats:
 
-1. Fully quit Codex, install from a verified DMG, and use Control-click → **Open** for the first launch. Source maintainers also run `npm run build` and the macOS-related tests.
+1. Fully quit Codex, install from a verified DMG, and use Control-click → **Open** on the compatibility-named `OpenChatGPTSkin.app` for the first launch. Source maintainers also run `npm run build` and the macOS-related tests.
 2. Verify the official identity:
 
    ```bash
@@ -98,12 +98,12 @@ Use a test account/workspace with no private projects or sensitive chats:
    /usr/sbin/spctl --assess --type execute --verbose=4 /Applications/Codex.app
    ```
 
-3. Run `launch` and three `switch` commands. Check all four built-in themes across home, history, tasks, settings, plugins, menus, overlays, composers, sidebars, and terminal.
+3. Run `launch` for every approved theme in the commercial release catalog. Import a personal test theme and run `switch`; check home, history, tasks, settings, plugins, menus, overlays, composers, sidebars, and terminal.
 4. Run `pause` and `resume`. Pause must remove projection; resume must reapply only the selected theme.
 5. Run `restore`, verify the official appearance, and quit from the Codex menu so cleanup can finish.
 6. During the run, `ls -l /tmp/OpenChatGPTSkin-*.sock` must show a current-user `srw-------` socket. The endpoint must disappear after Controller exit.
 7. Start official Codex normally. It must not inherit `--remote-debugging-address` or `--remote-debugging-port`, and the regular app must remain unthemed.
-8. Record Codex/macOS versions, four-theme results, restore result, and sanitized screenshots. Do not record PIDs, ports, usernames, paths, command lines, project names, or chat content.
+8. Record Codex/macOS versions, the approved theme catalog, switch results, restore result, and sanitized screenshots. Do not record PIDs, ports, usernames, paths, command lines, project names, or chat content.
 
 `npm run runtime:probe` and `npm run runtime:acceptance` currently return `RUNTIME_ENVIRONMENT_INVALID` on macOS. That is an explicit platform boundary, not a silent downgrade.
 

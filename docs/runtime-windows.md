@@ -2,11 +2,13 @@
 
 > Runtime 控制器更新（以本节为准）：当前仓库提供开发者预览命令与自动化测试，但尚未在本文档中声明真实 Codex 的视觉验收或本机 `runtime:acceptance` 证据已经完成。下面较早的 Probe 流程仍用于 Codex 包升级后的兼容性检查。
 
+JinmoSkin 是当前面向用户的产品品牌。下文出现的 `OpenChatGPTSkin` 安装目录、数据目录、启动文件和旧发布产物名称均为原位升级保留的兼容身份，不应据此显示旧品牌或迁移用户数据。
+
 ## Windows 发布包
 
-`v0.1.0` 提供 Windows x64 便携 ZIP 与用户级 Setup。两种形式都复用同一 Release staging、内置固定 Node.js 22 Runtime 和平台匹配的 `sharp`，并在 CI 中通过同一个 Release Acceptance：校验完整文件 manifest、启动生产 UI、交换一次性 session、读取四个内置主题、处理真实图片、保存并导出 `.ocskin`、正常关闭。Setup 额外验证当前用户静默安装、覆盖安装与默认卸载均保留个人主题和草稿。
+`v0.1.0` 提供 Windows x64 便携 ZIP 与用户级 Setup。两种形式都复用同一 Release staging、内置固定 Node.js 22 Runtime 和平台匹配的 `sharp`，并在 CI 中通过同一个 Release Acceptance：校验完整文件 manifest、启动生产 UI、交换一次性 session、读取商业 allowlist 筛选后的主题目录、处理真实图片、保存并导出 `.ocskin`、正常关闭。Setup 额外验证当前用户静默安装、覆盖安装与默认卸载均保留个人主题和草稿。
 
-Setup 默认安装到 `%LOCALAPPDATA%\Programs\OpenChatGPTSkin`，不要求管理员权限；程序数据位于 `%LOCALAPPDATA%\OpenChatGPTSkin`。交互式卸载会询问是否同时删除个人数据，默认选择为“否”，确认删除时会再次明确提示不可恢复。未签名安装包可能触发 SmartScreen，应先用 Release 的 `checksums.txt` 验证 SHA-256。
+Setup 默认安装到 `%LOCALAPPDATA%\Programs\OpenChatGPTSkin`，不要求管理员权限；程序数据位于 `%LOCALAPPDATA%\OpenChatGPTSkin`。这两个路径属于冻结的兼容身份，用于保留已有安装、个人主题、草稿和 Runtime 状态。交互式卸载会询问是否同时删除个人数据，默认选择为“否”，确认删除时会再次明确提示不可恢复。未签名安装包可能触发 SmartScreen，应先用 Release 的 `checksums.txt` 验证 SHA-256。
 
 ## Runtime 控制器开发者用法
 
@@ -20,18 +22,18 @@ Setup 默认安装到 `%LOCALAPPDATA%\Programs\OpenChatGPTSkin`，不要求管�
 ```powershell
 npm run runtime -- list-themes
 npm run runtime -- import --theme-file "D:\\Themes\\personal-theme.ocskin"
-npm run runtime -- launch --theme mountain-mist
-npm run runtime -- switch --theme glacier-aurora
+npm run runtime -- launch --theme jinmo-midnight
+npm run runtime -- switch --theme personal-theme --version 1.0.0
 npm run runtime -- pause
 npm run runtime -- resume
 npm run runtime -- restore
 ```
 
-可用主题为 `future-idol-cyan`、`rose-carpet-star`、`mountain-mist`、`glacier-aurora`。`import --theme-file` 会使用现有 `.ocskin` 安全校验并原子安装个人主题，不启动 Controller；导入后使用 `launch` 或 `switch` 的 `--theme <id> --version <version>` 形式选择精确版本。`pause` 会移除已应用皮肤；暂停期间 `switch` 只更新选择，不修改 DOM；`resume` 才重新应用选择。`restore` 恢复官方外观后进入等待退出状态，不能继续切换主题。请从 Codex 菜单或系统托盘执行“退出 / Quit Codex”，不要使用任务管理器强制结束。
+商业发布包的内置主题由商业素材 allowlist 决定，当前为 `jinmo-midnight`；源码目录还保留四个上游兼容/开发 fixture，但不会因此进入商业发布载荷。`import --theme-file` 会使用现有 `.ocskin` 安全校验并原子安装个人主题，不启动 Controller；导入后使用 `launch` 或 `switch` 的 `--theme <id> --version <version>` 形式选择精确版本。`pause` 会移除已应用皮肤；暂停期间 `switch` 只更新选择，不修改 DOM；`resume` 才重新应用选择。`restore` 恢复官方外观后进入等待退出状态，不能继续切换主题。请从 Codex 菜单或系统托盘执行“退出 / Quit Codex”，不要使用任务管理器强制结束。
 
 ## 两阶段 Runtime 验收
 
-自动化验收会通过固定公开控制协议验证四主题、12 条有向切换、暂停后切换、恢复、性能阈值和正常启动无远程调试参数。它只生成严格脱敏的 evidence，绝不写入 PID、端口、用户名、路径、命令行、WebSocket URL、项目内容、聊天内容或截图。
+源码自动化验收会通过固定公开控制协议遍历当前五个目录主题及其 20 条有向切换，并验证暂停后切换、恢复、性能阈值和正常启动无远程调试参数。商业发布验收只读取 allowlist 筛选后的发布主题目录。两种验收都只生成严格脱敏的 evidence，绝不写入 PID、端口、用户名、路径、命令行、WebSocket URL、项目内容、聊天内容或截图。
 
 ```powershell
 npm run runtime:acceptance -- --begin
@@ -61,7 +63,7 @@ Theme Studio 完整本地闭环已经提供，包括主题编辑、图片与字�
 
 ## 安全边界
 
-- 只管理由 OpenChatGPTSkin 本次探测明确启动的 Codex；发现普通运行中的 Codex 会拒绝接管，不会结束它。
+- 只管理由 JinmoSkin 本次探测明确启动的 Codex；发现普通运行中的 Codex 会拒绝接管，不会结束它。
 - CDP 仅允许 `127.0.0.1`，并验证端口所属进程和官方 Codex 进程树。
 - 不接受来自主题包或命令行的任意 CSS、JavaScript、HTML、DOM 选择器、可执行路径或 CDP URL。
 - 不会修改 WindowsApps、`app.asar`、认证信息、API 配置、项目文件或聊天内容。

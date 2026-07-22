@@ -8,6 +8,7 @@ import {
 } from "../packages/theme-schema/src/index.js";
 import {
   createOcskinFiles,
+  loadThemeDirectory,
   ThemeCatalogSchema,
   validateThemeBundle,
   type ThemeCatalogEntry,
@@ -19,6 +20,7 @@ import { BUILTIN_PRESETS } from "./builtin-presets.js";
 const ROOT = resolve("themes");
 const BUILTIN_ROOT = join(ROOT, "builtin");
 const RECIPES: readonly string[] = [];
+const STATIC_BUILTIN_IDS = ["jinmo-midnight"] as const;
 
 function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
@@ -146,6 +148,32 @@ for (const preset of BUILTIN_PRESETS) {
     localOnly: false,
     licenseId: theme.rights.licenseId,
     preview: `builtin/${theme.id}/preview.webp`,
+  });
+}
+
+for (const id of STATIC_BUILTIN_IDS) {
+  const directory = join(BUILTIN_ROOT, id);
+  const bundle = await loadThemeDirectory(directory);
+  if (bundle.theme.id !== id || bundle.theme.kind !== "theme") {
+    throw new Error(`STATIC_THEME_IDENTITY_INVALID: ${id}`);
+  }
+  for (const [name, bytes] of createOcskinFiles(bundle)) {
+    await atomicWrite(join(directory, ...name.split("/")), bytes);
+  }
+  await Promise.all([
+    stat(join(directory, "LICENSE.md")),
+    stat(join(directory, "PROVENANCE.md")),
+  ]);
+  builtins.push({
+    id: bundle.theme.id,
+    name: bundle.theme.name,
+    version: bundle.theme.version,
+    kind: "theme",
+    path: `builtin/${bundle.theme.id}`,
+    ready: true,
+    localOnly: false,
+    licenseId: bundle.theme.rights.licenseId,
+    preview: `builtin/${bundle.theme.id}/preview.webp`,
   });
 }
 

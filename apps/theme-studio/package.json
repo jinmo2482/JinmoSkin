@@ -8,6 +8,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit"
   },
   "dependencies": {
+    "@open-chatgpt-skin/product-identity": "0.1.0",
     "@open-chatgpt-skin/theme-schema": "0.1.0",
     "@open-chatgpt-skin/theme-studio-core": "0.1.0",
     "@phosphor-icons/react": "^2.1.10",
