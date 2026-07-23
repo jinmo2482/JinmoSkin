@@ -106,7 +106,10 @@ Invoke-RestMethod http://127.0.0.1:3000/api/health
 npm run market:test
 npm run market:build
 npm run market:verify
+npm run market:smoke
 ```
+
+`market:smoke` 会在操作系统临时目录中创建一次性 SQLite、storage 和 Jinmo Midnight `.ocskin`，使用动态 loopback 端口启动真实 API，并通过 HTTP 完成登录、上传、权利审核、发布、公开查询、下载 SHA-256 校验和下架。命令结束时会先停止 API，再删除全部临时文件；输出只包含脱敏后的结果、归档哈希和大小，不包含密码、Cookie、session secret 或 CSRF token。
 
 提交前还应运行与改动相关的根门禁：
 
