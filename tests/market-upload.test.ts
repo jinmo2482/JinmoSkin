@@ -183,6 +183,33 @@ describe("JinmoSkin secure market uploads", () => {
     }
   });
 
+  it("fails closed and cleans durable state after an ENOSPC storage move failure", async () => {
+    const noSpace = Object.assign(new Error("no space left on device"), { code: "ENOSPC" });
+    const fixture = await createMarketFixture({
+      storageHooks: {
+        beforeMove(kind) {
+          if (kind === "preview") throw noSpace;
+        },
+      },
+    });
+    try {
+      await expect(fixture.service.uploadTheme(fixture.archive))
+        .rejects.toMatchObject({ code: "UPLOAD_FAILED", statusCode: 500 });
+      expect(fixture.database.connection.prepare("SELECT COUNT(*) AS count FROM themes").get()?.count)
+        .toBe(0);
+      expect(fixture.database.connection.prepare(
+        "SELECT COUNT(*) AS count FROM file_operations",
+      ).get()?.count).toBe(0);
+      expect(await readdir(fixture.storage.stagingRoot)).toEqual([]);
+      expect((await readdir(fixture.storage.themesRoot, { recursive: true }))
+        .filter((path) => path.endsWith(".ocskin"))).toEqual([]);
+      expect((await readdir(fixture.storage.previewsRoot, { recursive: true }))
+        .filter((path) => path.endsWith(".webp"))).toEqual([]);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
   it("fails closed on staging cleanup errors and clears them during startup recovery", async () => {
     let rejectCleanup = true;
     const fixture = await createMarketFixture({

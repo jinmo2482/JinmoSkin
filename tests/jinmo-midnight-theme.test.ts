@@ -54,11 +54,40 @@ describe("Jinmo Midnight distributable theme", () => {
   });
 
   it("fully decodes the committed background and preview", async () => {
+    const backgroundPath = resolve(directory, "assets/background.webp");
+    const previewPath = resolve(directory, "preview.webp");
     const [background, preview] = await Promise.all([
-      sharp(resolve(directory, "assets/background.webp")).metadata(),
-      sharp(resolve(directory, "preview.webp")).metadata(),
+      sharp(backgroundPath).metadata(),
+      sharp(previewPath).metadata(),
     ]);
     expect(background).toMatchObject({ format: "webp", width: 2400, height: 1350 });
     expect(preview).toMatchObject({ format: "webp", width: 1200, height: 675 });
+
+    const [decodedBackground, decodedPreview] = await Promise.all([
+      sharp(backgroundPath, {
+        animated: false,
+        failOn: "error",
+        limitInputPixels: 25_000_000,
+        sequentialRead: true,
+      }).raw().toBuffer({ resolveWithObject: true }),
+      sharp(previewPath, {
+        animated: false,
+        failOn: "error",
+        limitInputPixels: 25_000_000,
+        sequentialRead: true,
+      }).raw().toBuffer({ resolveWithObject: true }),
+    ]);
+    expect(decodedBackground.info).toMatchObject({
+      width: 2400,
+      height: 1350,
+      channels: 3,
+    });
+    expect(decodedBackground.data.byteLength).toBe(2400 * 1350 * 3);
+    expect(decodedPreview.info).toMatchObject({
+      width: 1200,
+      height: 675,
+      channels: 3,
+    });
+    expect(decodedPreview.data.byteLength).toBe(1200 * 675 * 3);
   });
 });
