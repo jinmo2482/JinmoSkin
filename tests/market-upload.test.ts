@@ -1,8 +1,10 @@
-import { readdir } from "node:fs/promises";
-import { resolve } from "node:path";
+import { link, mkdtemp, mkdir, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { loadThemeDirectory, packTheme } from "@open-chatgpt-skin/theme-core";
+import { MarketStorage } from "@open-chatgpt-skin/market-core";
 import {
   createMarketFixture,
   createTestArchive,
@@ -12,6 +14,91 @@ import {
 } from "./helpers/market-fixture.js";
 
 describe("JinmoSkin secure market uploads", () => {
+  it("rejects symbolic-link storage roots, ancestors, and intermediate escapes", async () => {
+    const root = await mkdtemp(join(tmpdir(), "jinmoskin-storage-link-test-"));
+    const outside = join(root, "outside");
+    const linkedRoot = join(root, "linked-storage");
+    await mkdir(outside);
+    await writeFile(join(outside, "marker.txt"), "outside");
+    await symlink(outside, linkedRoot, process.platform === "win32" ? "junction" : "dir");
+    try {
+      const linkedStorage = new MarketStorage({ root: linkedRoot });
+      await expect(linkedStorage.initialize()).rejects.toMatchObject({
+        code: "STORAGE_PATH_UNSAFE",
+      });
+
+      const linkedAncestor = join(root, "linked-ancestor");
+      await symlink(outside, linkedAncestor, process.platform === "win32" ? "junction" : "dir");
+      const ancestorStorage = new MarketStorage({
+        root: join(linkedAncestor, "must-not-be-created", "storage"),
+      });
+      await expect(ancestorStorage.initialize()).rejects.toMatchObject({
+        code: "STORAGE_PATH_UNSAFE",
+      });
+      expect(await readdir(outside)).toEqual(["marker.txt"]);
+
+      const storage = new MarketStorage({ root: join(root, "storage") });
+      await storage.initialize();
+      const escape = join(storage.themesRoot, "escape");
+      await symlink(outside, escape, process.platform === "win32" ? "junction" : "dir");
+      const relativePath = `themes/escape/1.0.0/${"a".repeat(64)}.ocskin`;
+      expect(() => storage.resolveObjectPath(relativePath)).toThrow("storage path is unsafe");
+      await expect(storage.fileSize(relativePath)).rejects.toMatchObject({
+        code: "STORAGE_PATH_UNSAFE",
+      });
+      const staged = await storage.stageUpload(new Uint8Array([1, 2, 3]));
+      await expect(storage.moveFromStaging(staged.archivePath, relativePath, "archive"))
+        .rejects.toMatchObject({ code: "STORAGE_PATH_UNSAFE" });
+      expect(await readdir(outside)).toEqual(["marker.txt"]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it.skipIf(process.platform === "win32")("rejects a symbolic-link object leaf", async () => {
+    const fixture = await createMarketFixture();
+    try {
+      const parent = join(fixture.storage.themesRoot, "linked-object", "1.0.0");
+      const outside = join(fixture.root, "outside.ocskin");
+      const relativePath = `themes/linked-object/1.0.0/${"b".repeat(64)}.ocskin`;
+      await mkdir(parent, { recursive: true });
+      await writeFile(outside, fixture.archive);
+      await symlink(outside, fixture.storage.resolveObjectPath(relativePath), "file");
+
+      await expect(fixture.storage.readObject(relativePath)).rejects.toMatchObject({
+        code: "STORAGE_PATH_UNSAFE",
+      });
+      expect(() => fixture.storage.createObjectReadStream(relativePath)).toThrow(
+        "storage path is unsafe",
+      );
+      await expect(fixture.storage.fileSize(relativePath)).rejects.toMatchObject({
+        code: "STORAGE_PATH_UNSAFE",
+      });
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it("rejects a hard-linked object leaf", async () => {
+    const fixture = await createMarketFixture();
+    try {
+      const parent = join(fixture.storage.themesRoot, "linked-object", "1.0.0");
+      const outside = join(fixture.root, "outside-hardlink.ocskin");
+      const relativePath = `themes/linked-object/1.0.0/${"c".repeat(64)}.ocskin`;
+      await mkdir(parent, { recursive: true });
+      await writeFile(outside, fixture.archive);
+      await link(outside, fixture.storage.resolveObjectPath(relativePath));
+
+      await expect(fixture.storage.readObject(relativePath)).rejects.toMatchObject({
+        code: "STORAGE_PATH_UNSAFE",
+      });
+      await expect(fixture.storage.makePublishedArchiveReadable(relativePath))
+        .rejects.toMatchObject({ code: "STORAGE_PATH_UNSAFE" });
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
   it("uploads a valid Jinmo Midnight package as an unpublished pending draft", async () => {
     const fixture = await createMarketFixture();
     try {

@@ -4,13 +4,20 @@ import {
   chmod,
   mkdir,
   open,
-  readFile,
   readdir,
   rename,
   rm,
-  stat,
 } from "node:fs/promises";
-import { constants as fsConstants, createReadStream } from "node:fs";
+import {
+  closeSync,
+  constants as fsConstants,
+  createReadStream,
+  fstatSync,
+  lstatSync,
+  openSync,
+  realpathSync,
+  type Stats,
+} from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { OCSKIN_MAX_ARCHIVE_BYTES } from "@open-chatgpt-skin/theme-core";
@@ -68,6 +75,36 @@ function fileSystemErrorCode(error: unknown): string | undefined {
     : undefined;
 }
 
+function unsafeStoragePath(): MarketError {
+  return new MarketError("STORAGE_PATH_UNSAFE", "storage path is unsafe", 500);
+}
+
+function noFollowFlags(writable: boolean = false): number {
+  return (writable ? fsConstants.O_RDWR : fsConstants.O_RDONLY) |
+    (process.platform === "win32" ? 0 : (fsConstants.O_NOFOLLOW ?? 0));
+}
+
+function sameFile(left: Stats, right: Stats): boolean {
+  return left.dev === right.dev && left.ino === right.ino;
+}
+
+function assertRegularFile(stat: Stats): void {
+  if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1) {
+    throw unsafeStoragePath();
+  }
+}
+
+function pathsAreEquivalent(left: string, right: string): boolean {
+  const normalizeForComparison = (value: string): string => {
+    const normalized = resolve(value);
+    return process.platform === "win32" ? normalized.toLowerCase() : normalized;
+  };
+  return relative(
+    normalizeForComparison(left),
+    normalizeForComparison(right),
+  ) === "";
+}
+
 async function syncDirectoryChain(directory: string, anchor: string): Promise<void> {
   // Windows does not permit opening directories this way. Production is Linux;
   // there, failing a directory fsync must fail the mutation before its DB commit.
@@ -80,12 +117,20 @@ async function syncDirectoryChain(directory: string, anchor: string): Promise<vo
   while (true) {
     let handle: Awaited<ReturnType<typeof open>> | undefined;
     try {
-      handle = await open(current, "r");
+      handle = await open(
+        current,
+        fsConstants.O_RDONLY | (fsConstants.O_DIRECTORY ?? 0) |
+          (fsConstants.O_NOFOLLOW ?? 0),
+      );
       await handle.sync();
     } catch (error) {
       // Recovery may remove an object whose nested destination directory was
       // never created. Its existing ancestors still need to be synchronized.
-      if (fileSystemErrorCode(error) !== "ENOENT") throw error;
+      const code = fileSystemErrorCode(error);
+      if (code !== "ENOENT") {
+        if (code === "ELOOP" || code === "ENOTDIR") throw unsafeStoragePath();
+        throw error;
+      }
     } finally {
       await handle?.close().catch(() => undefined);
     }
@@ -130,6 +175,8 @@ export class MarketStorage {
   public readonly previewsRoot: string;
   public readonly trashRoot: string;
   readonly #hooks: MarketStorageHooks;
+  #canonicalRoot: string | null = null;
+  #rootIdentity: Stats | null = null;
 
   constructor(options: MarketStorageOptions) {
     this.root = resolve(options.root);
@@ -140,25 +187,214 @@ export class MarketStorage {
     this.#hooks = options.hooks ?? {};
   }
 
+  #storageRootStat(allowMissing: boolean): Stats | null {
+    let rootStat: Stats;
+    try {
+      rootStat = lstatSync(this.root);
+    } catch (error) {
+      if (allowMissing && fileSystemErrorCode(error) === "ENOENT") return null;
+      throw error;
+    }
+    if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) throw unsafeStoragePath();
+    if (this.#rootIdentity && !sameFile(this.#rootIdentity, rootStat)) {
+      throw unsafeStoragePath();
+    }
+    if (this.#canonicalRoot && !pathsAreEquivalent(realpathSync(this.root), this.#canonicalRoot)) {
+      throw unsafeStoragePath();
+    }
+    return rootStat;
+  }
+
+  #assertRootAncestorsSafe(): void {
+    let current = this.root;
+    while (true) {
+      try {
+        const currentStat = lstatSync(current);
+        if (currentStat.isSymbolicLink() || !currentStat.isDirectory()) {
+          throw unsafeStoragePath();
+        }
+        if (!pathsAreEquivalent(current, realpathSync(current))) {
+          throw unsafeStoragePath();
+        }
+        return;
+      } catch (error) {
+        if (fileSystemErrorCode(error) !== "ENOENT") throw error;
+      }
+      const parent = dirname(current);
+      if (parent === current) throw unsafeStoragePath();
+      current = parent;
+    }
+  }
+
+  #rememberStorageRoot(): void {
+    const rootStat = this.#storageRootStat(false);
+    if (!rootStat) throw unsafeStoragePath();
+    const canonicalRoot = realpathSync(this.root);
+    if (!pathsAreEquivalent(this.root, canonicalRoot)) throw unsafeStoragePath();
+    this.#canonicalRoot = canonicalRoot;
+    this.#rootIdentity = rootStat;
+  }
+
+  #assertSafePath(
+    candidate: string,
+    options: {
+      readonly allowMissing?: boolean;
+      readonly expectedLeaf?: "directory" | "file";
+    } = {},
+  ): Stats | null {
+    const target = resolve(candidate);
+    if (!isWithin(this.root, target)) throw unsafeStoragePath();
+    const rootStat = this.#storageRootStat(Boolean(options.allowMissing));
+    if (!rootStat) return null;
+    if (target === this.root) {
+      if (options.expectedLeaf === "file") throw unsafeStoragePath();
+      return rootStat;
+    }
+
+    const segments = relative(this.root, target).split(sep);
+    let current = this.root;
+    let currentStat = rootStat;
+    for (let index = 0; index < segments.length; index += 1) {
+      current = resolve(current, segments[index]!);
+      try {
+        currentStat = lstatSync(current);
+      } catch (error) {
+        if (options.allowMissing && fileSystemErrorCode(error) === "ENOENT") return null;
+        throw error;
+      }
+      if (currentStat.isSymbolicLink()) throw unsafeStoragePath();
+      const leaf = index === segments.length - 1;
+      if (!leaf && !currentStat.isDirectory()) throw unsafeStoragePath();
+      if (leaf && options.expectedLeaf === "directory" && !currentStat.isDirectory()) {
+        throw unsafeStoragePath();
+      }
+      if (leaf && options.expectedLeaf === "file") assertRegularFile(currentStat);
+    }
+    return currentStat;
+  }
+
+  async #openSafeFile(
+    candidate: string,
+    writable: boolean = false,
+  ): Promise<Awaited<ReturnType<typeof open>>> {
+    const expected = this.#assertSafePath(candidate, { expectedLeaf: "file" });
+    if (!expected) throw unsafeStoragePath();
+    let handle: Awaited<ReturnType<typeof open>>;
+    try {
+      handle = await open(candidate, noFollowFlags(writable));
+    } catch (error) {
+      if (fileSystemErrorCode(error) === "ELOOP") throw unsafeStoragePath();
+      throw error;
+    }
+    try {
+      const opened = await handle.stat();
+      assertRegularFile(opened);
+      if (!sameFile(expected, opened)) throw unsafeStoragePath();
+      const canonicalRoot = this.#canonicalRoot ?? realpathSync(this.root);
+      if (!isWithin(canonicalRoot, realpathSync(candidate))) throw unsafeStoragePath();
+      return handle;
+    } catch (error) {
+      await handle.close().catch(() => undefined);
+      throw error;
+    }
+  }
+
+  async #setDirectoryChainMode(
+    directory: string,
+    anchor: string,
+    mode: 0o700 | 0o2750,
+  ): Promise<void> {
+    const target = resolve(directory);
+    const safeAnchor = resolve(anchor);
+    if (!isWithin(safeAnchor, target)) throw unsafeStoragePath();
+    const segments = relative(safeAnchor, target).split(sep).filter(Boolean);
+    let current = safeAnchor;
+    for (const segment of segments) {
+      current = resolve(current, segment);
+      const expected = this.#assertSafePath(current, { expectedLeaf: "directory" });
+      if (!expected) throw unsafeStoragePath();
+      if (process.platform === "win32") {
+        await chmod(current, mode);
+        continue;
+      }
+      let handle: Awaited<ReturnType<typeof open>> | undefined;
+      try {
+        handle = await open(
+          current,
+          fsConstants.O_RDONLY | (fsConstants.O_DIRECTORY ?? 0) |
+            (fsConstants.O_NOFOLLOW ?? 0),
+        );
+        const opened = await handle.stat();
+        if (!opened.isDirectory() || !sameFile(expected, opened)) throw unsafeStoragePath();
+        const canonicalRoot = this.#canonicalRoot ?? realpathSync(this.root);
+        if (!isWithin(canonicalRoot, realpathSync(current))) throw unsafeStoragePath();
+        await handle.chmod(mode);
+        await handle.sync();
+      } catch (error) {
+        const code = fileSystemErrorCode(error);
+        if (code === "ELOOP" || code === "ENOTDIR") throw unsafeStoragePath();
+        throw error;
+      } finally {
+        await handle?.close().catch(() => undefined);
+      }
+    }
+  }
+
+  #openSafeFileDescriptor(candidate: string): number {
+    const expected = this.#assertSafePath(candidate, { expectedLeaf: "file" });
+    if (!expected) throw unsafeStoragePath();
+    let descriptor: number;
+    try {
+      descriptor = openSync(candidate, noFollowFlags());
+    } catch (error) {
+      if (fileSystemErrorCode(error) === "ELOOP") throw unsafeStoragePath();
+      throw error;
+    }
+    try {
+      const opened = fstatSync(descriptor);
+      assertRegularFile(opened);
+      if (!sameFile(expected, opened)) throw unsafeStoragePath();
+      const canonicalRoot = this.#canonicalRoot ?? realpathSync(this.root);
+      if (!isWithin(canonicalRoot, realpathSync(candidate))) throw unsafeStoragePath();
+      return descriptor;
+    } catch (error) {
+      closeSync(descriptor);
+      throw error;
+    }
+  }
+
   async initialize(): Promise<void> {
+    this.#assertRootAncestorsSafe();
+    const existingRoot = this.#storageRootStat(true);
+    if (existingRoot?.isSymbolicLink()) throw unsafeStoragePath();
     await mkdir(this.root, { recursive: true, mode: 0o2750 });
+    this.#rememberStorageRoot();
     await Promise.all([
       mkdir(this.stagingRoot, { recursive: true, mode: 0o700 }),
       mkdir(this.themesRoot, { recursive: true, mode: 0o2750 }),
-      mkdir(this.previewsRoot, { recursive: true, mode: 0o2750 }),
+      mkdir(this.previewsRoot, { recursive: true, mode: 0o700 }),
       mkdir(this.trashRoot, { recursive: true, mode: 0o700 }),
     ]);
+    this.#assertSafePath(this.stagingRoot, { expectedLeaf: "directory" });
+    this.#assertSafePath(this.themesRoot, { expectedLeaf: "directory" });
+    this.#assertSafePath(this.previewsRoot, { expectedLeaf: "directory" });
+    this.#assertSafePath(this.trashRoot, { expectedLeaf: "directory" });
     await Promise.all([
       chmod(this.root, 0o2750),
       chmod(this.stagingRoot, 0o700),
       chmod(this.themesRoot, 0o2750),
-      chmod(this.previewsRoot, 0o2750),
+      chmod(this.previewsRoot, 0o700),
       chmod(this.trashRoot, 0o700),
     ]);
   }
 
   async isReady(): Promise<boolean> {
     try {
+      this.#assertSafePath(this.root, { expectedLeaf: "directory" });
+      this.#assertSafePath(this.stagingRoot, { expectedLeaf: "directory" });
+      this.#assertSafePath(this.themesRoot, { expectedLeaf: "directory" });
+      this.#assertSafePath(this.previewsRoot, { expectedLeaf: "directory" });
+      this.#assertSafePath(this.trashRoot, { expectedLeaf: "directory" });
       const directoryAccess = fsConstants.R_OK | fsConstants.W_OK | fsConstants.X_OK;
       await Promise.all([
         access(this.root, directoryAccess),
@@ -174,11 +410,13 @@ export class MarketStorage {
   }
 
   async stageUpload(input: Uint8Array | AsyncIterable<Uint8Array>): Promise<StagedUpload> {
+    this.#assertSafePath(this.stagingRoot, { expectedLeaf: "directory" });
     const directory = resolve(this.stagingRoot, randomUUID());
     if (!isWithin(this.stagingRoot, directory)) {
       throw new MarketError("STORAGE_PATH_UNSAFE", "staging path is unsafe", 500);
     }
     await mkdir(directory, { mode: 0o700 });
+    this.#assertSafePath(directory, { expectedLeaf: "directory" });
     const archivePath = resolve(directory, "upload.ocskin");
     const hash = createHash("sha256");
     let size = 0;
@@ -225,7 +463,14 @@ export class MarketStorage {
       !isWithin(upload.directory, upload.archivePath)) {
       throw new MarketError("STORAGE_PATH_UNSAFE", "staged upload path is unsafe", 500);
     }
-    const bytes = await readFile(upload.archivePath);
+    this.#assertSafePath(upload.directory, { expectedLeaf: "directory" });
+    const handle = await this.#openSafeFile(upload.archivePath);
+    let bytes: Uint8Array;
+    try {
+      bytes = await handle.readFile();
+    } finally {
+      await handle.close();
+    }
     if (bytes.byteLength !== upload.size ||
       createHash("sha256").update(bytes).digest("hex") !== upload.sha256) {
       throw new MarketError("STAGED_UPLOAD_CHANGED", "staged upload changed during validation", 500);
@@ -237,6 +482,7 @@ export class MarketStorage {
     if (!isWithin(this.stagingRoot, directory)) {
       throw new MarketError("STORAGE_PATH_UNSAFE", "staging path is unsafe", 500);
     }
+    this.#assertSafePath(directory, { expectedLeaf: "directory" });
     const previewPath = resolve(directory, "preview.webp");
     const handle = await open(previewPath, "wx", 0o600);
     try {
@@ -277,6 +523,7 @@ export class MarketStorage {
     if (!isWithin(this.root, absolutePath)) {
       throw new MarketError("STORAGE_PATH_UNSAFE", "object path escapes storage root", 500);
     }
+    this.#assertSafePath(absolutePath, { allowMissing: true });
     return absolutePath;
   }
 
@@ -289,12 +536,46 @@ export class MarketStorage {
       throw new MarketError("STORAGE_PATH_UNSAFE", "source is outside staging", 500);
     }
     const destination = this.resolveObjectPath(relativeDestination);
-    await mkdir(dirname(destination), { recursive: true, mode: 0o2750 });
+    this.#assertSafePath(sourcePath, { expectedLeaf: "file" });
+    const directoryMode = kind === "preview" ? 0o700 : 0o2750;
+    await mkdir(dirname(destination), { recursive: true, mode: directoryMode });
+    this.#assertSafePath(dirname(destination), { expectedLeaf: "directory" });
+    await this.#setDirectoryChainMode(
+      dirname(destination),
+      kind === "preview" ? this.previewsRoot : this.themesRoot,
+      directoryMode,
+    );
     await this.#hooks.beforeMove?.(kind);
     // Set the final permissions while the file is still protected by the
     // 0700 staging directory. The subsequent rename is the only commit point.
-    await chmod(sourcePath, 0o640);
+    const sourceHandle = await this.#openSafeFile(sourcePath, true);
+    try {
+      await sourceHandle.chmod(0o600);
+      await sourceHandle.sync();
+    } finally {
+      await sourceHandle.close();
+    }
     await durableRename(sourcePath, destination, this.stagingRoot, this.root);
+  }
+
+  async makeObjectPrivate(relativePath: string): Promise<void> {
+    await this.#setObjectMode(relativePath, 0o600);
+  }
+
+  async makePublishedArchiveReadable(relativePath: string): Promise<void> {
+    const safePath = this.assertObjectPath(relativePath);
+    if (!safePath.startsWith("themes/")) throw unsafeStoragePath();
+    await this.#setObjectMode(safePath, 0o640);
+  }
+
+  async #setObjectMode(relativePath: string, mode: 0o600 | 0o640): Promise<void> {
+    const handle = await this.#openSafeFile(this.resolveObjectPath(relativePath), true);
+    try {
+      await handle.chmod(mode);
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
   }
 
   async verifyObject(
@@ -303,12 +584,13 @@ export class MarketStorage {
     expectedSha256: string,
   ): Promise<ObjectVerification> {
     const absolutePath = this.resolveObjectPath(relativePath);
+    let handle: Awaited<ReturnType<typeof open>> | undefined;
     try {
-      const fileStat = await stat(absolutePath);
-      if (!fileStat.isFile()) return { exists: false, sizeMatches: false, hashMatches: false };
+      handle = await this.#openSafeFile(absolutePath);
+      const fileStat = await handle.stat();
       const sizeMatches = fileStat.size === expectedSize;
       const hash = createHash("sha256");
-      for await (const chunk of createReadStream(absolutePath)) hash.update(chunk);
+      for await (const chunk of handle.createReadStream({ autoClose: false })) hash.update(chunk);
       return {
         exists: true,
         sizeMatches,
@@ -319,25 +601,42 @@ export class MarketStorage {
         return { exists: false, sizeMatches: false, hashMatches: false };
       }
       throw error;
+    } finally {
+      await handle?.close().catch(() => undefined);
     }
   }
 
   async fileSize(relativePath: string): Promise<number | null> {
+    let handle: Awaited<ReturnType<typeof open>> | undefined;
     try {
-      const value = await stat(this.resolveObjectPath(relativePath));
-      return value.isFile() ? value.size : null;
+      handle = await this.#openSafeFile(this.resolveObjectPath(relativePath));
+      return (await handle.stat()).size;
     } catch (error) {
       if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
       throw error;
+    } finally {
+      await handle?.close().catch(() => undefined);
     }
   }
 
   createObjectReadStream(relativePath: string): ReturnType<typeof createReadStream> {
-    return createReadStream(this.resolveObjectPath(relativePath));
+    const path = this.resolveObjectPath(relativePath);
+    const descriptor = this.#openSafeFileDescriptor(path);
+    try {
+      return createReadStream(path, { fd: descriptor, autoClose: true });
+    } catch (error) {
+      closeSync(descriptor);
+      throw error;
+    }
   }
 
   async readObject(relativePath: string): Promise<Uint8Array> {
-    return readFile(this.resolveObjectPath(relativePath));
+    const handle = await this.#openSafeFile(this.resolveObjectPath(relativePath));
+    try {
+      return await handle.readFile();
+    } finally {
+      await handle.close();
+    }
   }
 
   async removeObject(relativePath: string): Promise<void> {
@@ -348,9 +647,11 @@ export class MarketStorage {
 
   async moveObjectToTrash(relativePath: string, trashId: string): Promise<string> {
     const source = this.resolveObjectPath(relativePath);
+    this.#assertSafePath(source, { expectedLeaf: "file" });
     const trashRelative = this.trashRelativePath(relativePath, trashId);
     const destination = this.resolveObjectPath(trashRelative);
     await mkdir(dirname(destination), { recursive: true, mode: 0o700 });
+    this.#assertSafePath(dirname(destination), { expectedLeaf: "directory" });
     await this.#hooks.beforeMove?.("trash");
     await durableRename(source, destination, this.root, this.root);
     return trashRelative;
@@ -358,8 +659,16 @@ export class MarketStorage {
 
   async restoreFromTrash(trashRelative: string, objectRelative: string): Promise<void> {
     const source = this.resolveObjectPath(trashRelative);
+    this.#assertSafePath(source, { expectedLeaf: "file" });
     const destination = this.resolveObjectPath(objectRelative);
-    await mkdir(dirname(destination), { recursive: true, mode: 0o2750 });
+    const directoryMode = objectRelative.startsWith("previews/") ? 0o700 : 0o2750;
+    await mkdir(dirname(destination), { recursive: true, mode: directoryMode });
+    this.#assertSafePath(dirname(destination), { expectedLeaf: "directory" });
+    await this.#setDirectoryChainMode(
+      dirname(destination),
+      objectRelative.startsWith("previews/") ? this.previewsRoot : this.themesRoot,
+      directoryMode,
+    );
     await this.#hooks.beforeMove?.("restore");
     await durableRename(source, destination, this.root, this.root);
   }
@@ -372,6 +681,7 @@ export class MarketStorage {
     if (!isWithin(this.trashRoot, target)) {
       throw new MarketError("STORAGE_PATH_UNSAFE", "trash path is unsafe", 500);
     }
+    this.#assertSafePath(target, { allowMissing: true });
     await rm(target, { recursive: true, force: true });
     await syncDirectoryChain(this.trashRoot, this.root);
   }
@@ -381,6 +691,7 @@ export class MarketStorage {
     if (!isWithin(this.stagingRoot, target) || target === this.stagingRoot) {
       throw new MarketError("STORAGE_PATH_UNSAFE", "staging cleanup path is unsafe", 500);
     }
+    this.#assertSafePath(target, { allowMissing: true });
     await this.#hooks.beforeCleanupStaging?.();
     await rm(target, { recursive: true, force: true });
     await syncDirectoryChain(this.stagingRoot, this.root);

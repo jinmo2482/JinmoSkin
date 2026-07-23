@@ -1,4 +1,5 @@
-import { readdir, rm } from "node:fs/promises";
+import { chmod, readdir, rm, stat } from "node:fs/promises";
+import { dirname } from "node:path";
 import { describe, expect, it } from "vitest";
 import { packTheme } from "@open-chatgpt-skin/theme-core";
 import { MarketService } from "@open-chatgpt-skin/market-core";
@@ -9,6 +10,10 @@ const EVIDENCE = {
   creator: "JinmoSkin Contributors",
   sourceUrl: "https://github.com/jinmo2482/JinmoSkin",
 };
+
+async function posixMode(path: string): Promise<number> {
+  return (await stat(path)).mode & 0o7777;
+}
 
 describe("JinmoSkin rights review and publishing workflow", () => {
   it("reports storage as degraded when the recovery trash tree is unavailable", async () => {
@@ -77,8 +82,8 @@ describe("JinmoSkin rights review and publishing workflow", () => {
 
       const idempotentPublish = await fixture.service.publishTheme(uploaded.theme.id);
       expect(idempotentPublish.status).toBe("published");
-      expect(fixture.service.withdrawTheme(uploaded.theme.id).status).toBe("withdrawn");
-      expect(fixture.service.withdrawTheme(uploaded.theme.id).status).toBe("withdrawn");
+      expect((await fixture.service.withdrawTheme(uploaded.theme.id)).status).toBe("withdrawn");
+      expect((await fixture.service.withdrawTheme(uploaded.theme.id)).status).toBe("withdrawn");
       expect(fixture.service.listPublicThemes(1, 24).total).toBe(0);
       expect(() => fixture.service.publicTheme(published.slug))
         .toThrowError(expect.objectContaining({ code: "THEME_NOT_FOUND" }));
@@ -95,6 +100,125 @@ describe("JinmoSkin rights review and publishing workflow", () => {
         "theme.withdraw",
       ]));
     } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "keeps previews and drafts private and reconciles only the current published archive",
+    async () => {
+      const fixture = await createMarketFixture();
+      try {
+        expect(await posixMode(fixture.storage.previewsRoot)).toBe(0o700);
+        const previousUmask = process.umask(0o077);
+        let uploaded: Awaited<ReturnType<typeof fixture.service.uploadTheme>>;
+        try {
+          uploaded = await fixture.service.uploadTheme(fixture.archive);
+        } finally {
+          process.umask(previousUmask);
+        }
+        const first = fixture.repository.versions(uploaded.theme.id)[0]!;
+        const firstArchive = fixture.storage.resolveObjectPath(first.archivePath);
+        const firstPreview = fixture.storage.resolveObjectPath(first.previewPath);
+        expect(await posixMode(dirname(firstArchive))).toBe(0o2750);
+        expect(await posixMode(dirname(dirname(firstArchive)))).toBe(0o2750);
+        expect(await posixMode(dirname(firstPreview))).toBe(0o700);
+        expect(await posixMode(firstArchive)).toBe(0o600);
+        expect(await posixMode(firstPreview)).toBe(0o600);
+
+        fixture.service.reviewRights(uploaded.theme.id, "verified", EVIDENCE, null);
+        await fixture.service.publishTheme(uploaded.theme.id);
+        expect(await posixMode(firstArchive)).toBe(0o640);
+        expect(await posixMode(firstPreview)).toBe(0o600);
+        await fixture.service.withdrawTheme(uploaded.theme.id);
+        expect(await posixMode(firstArchive)).toBe(0o600);
+        expect(await posixMode(firstPreview)).toBe(0o600);
+        await fixture.service.publishTheme(uploaded.theme.id);
+        expect(await posixMode(firstArchive)).toBe(0o640);
+
+        await fixture.service.uploadTheme(packTheme({
+          ...fixture.bundle,
+          theme: { ...fixture.bundle.theme, version: "1.0.1" },
+        }));
+        const versions = fixture.repository.versions(uploaded.theme.id);
+        const draft = versions.find((version) => version.status === "draft")!;
+        const draftArchive = fixture.storage.resolveObjectPath(draft.archivePath);
+        const draftPreview = fixture.storage.resolveObjectPath(draft.previewPath);
+
+        // Simulate stale/over-broad modes from an older release. Startup first
+        // revokes every object, then grants group read only to the DB current archive.
+        await Promise.all([
+          chmod(firstArchive, 0o600),
+          chmod(draftArchive, 0o640),
+          chmod(draftPreview, 0o640),
+          chmod(fixture.storage.previewsRoot, 0o2750),
+        ]);
+        await fixture.service.initialize();
+        expect(await posixMode(fixture.storage.previewsRoot)).toBe(0o700);
+        expect(await posixMode(firstArchive)).toBe(0o640);
+        expect(await posixMode(firstPreview)).toBe(0o600);
+        expect(await posixMode(draftArchive)).toBe(0o600);
+        expect(await posixMode(draftPreview)).toBe(0o600);
+
+        // A reconciliation error must leave the published archive unavailable
+        // to the shared group; the next healthy startup can converge it again.
+        await rm(firstPreview);
+        await expect(fixture.service.initialize()).rejects.toMatchObject({
+          code: "STORAGE_PERMISSION_RECONCILE_FAILED",
+        });
+        expect(await posixMode(firstArchive)).toBe(0o600);
+      } finally {
+        await fixture.cleanup();
+      }
+    },
+  );
+
+  it("serializes concurrent publish revalidation", async () => {
+    const fixture = await createMarketFixture();
+    let releaseFirstRead: (() => void) | undefined;
+    try {
+      const uploaded = await fixture.service.uploadTheme(fixture.archive);
+      fixture.service.reviewRights(uploaded.theme.id, "verified", EVIDENCE, null);
+
+      const originalReadObject = fixture.storage.readObject.bind(fixture.storage);
+      let reads = 0;
+      let activeReads = 0;
+      let maximumActiveReads = 0;
+      let firstReadReached!: () => void;
+      const reached = new Promise<void>((resolve) => {
+        firstReadReached = resolve;
+      });
+      const blocked = new Promise<void>((resolve) => {
+        releaseFirstRead = resolve;
+      });
+      fixture.storage.readObject = async (relativePath: string): Promise<Uint8Array> => {
+        reads += 1;
+        activeReads += 1;
+        maximumActiveReads = Math.max(maximumActiveReads, activeReads);
+        try {
+          if (reads === 1) {
+            firstReadReached();
+            await blocked;
+          }
+          return await originalReadObject(relativePath);
+        } finally {
+          activeReads -= 1;
+        }
+      };
+
+      const firstPublish = fixture.service.publishTheme(uploaded.theme.id);
+      await reached;
+      const secondPublish = fixture.service.publishTheme(uploaded.theme.id);
+      await new Promise<void>((resolve) => setTimeout(resolve, 75));
+      expect(reads).toBe(1);
+      expect(maximumActiveReads).toBe(1);
+
+      releaseFirstRead?.();
+      await Promise.all([firstPublish, secondPublish]);
+      expect(reads).toBe(2);
+      expect(maximumActiveReads).toBe(1);
+    } finally {
+      releaseFirstRead?.();
       await fixture.cleanup();
     }
   });

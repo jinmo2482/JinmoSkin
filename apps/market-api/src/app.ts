@@ -70,7 +70,7 @@ export interface MarketApiService {
     reviewerNote: string | null,
   ): AdminThemeDetail;
   publishTheme(id: string): Promise<AdminThemeDetail>;
-  withdrawTheme(id: string): AdminThemeDetail;
+  withdrawTheme(id: string): Promise<AdminThemeDetail>;
   deleteDraft(id: string): Promise<void>;
 }
 
@@ -335,9 +335,9 @@ function cookieOptions(secure: boolean): {
   readonly httpOnly: true;
   readonly sameSite: "strict";
   readonly secure: boolean;
-  readonly path: "/";
+  readonly path: "/api/admin";
 } {
-  return { httpOnly: true, sameSite: "strict", secure, path: "/" };
+  return { httpOnly: true, sameSite: "strict", secure, path: "/api/admin" };
 }
 
 function safeContentDisposition(fileName: string): string {

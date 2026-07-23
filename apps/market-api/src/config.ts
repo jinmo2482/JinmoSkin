@@ -106,7 +106,11 @@ function databasePath(cwd: string, value: string): string {
   return value === ":memory:" ? value : absolutePath(cwd, value);
 }
 
-function parseOrigin(value: string, environment: MarketEnvironment): string {
+function parseOrigin(
+  value: string,
+  environment: MarketEnvironment,
+  loopbackStaging: boolean,
+): string {
   let url: URL;
   try {
     url = new URL(value);
@@ -116,6 +120,17 @@ function parseOrigin(value: string, environment: MarketEnvironment): string {
   if ((url.protocol !== "http:" && url.protocol !== "https:") ||
     url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
     throw new MarketConfigError("JINMOSKIN_PUBLIC_ORIGIN", "must contain only an HTTP(S) origin");
+  }
+  if (loopbackStaging) {
+    const match = /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/?$/.exec(value);
+    const port = match ? Number(match[1]) : 0;
+    if (!match || port < 1_024 || port > 65_535) {
+      throw new MarketConfigError(
+        "JINMOSKIN_PUBLIC_ORIGIN",
+        "must be exactly http://127.0.0.1:<port> with a port between 1024 and 65535 in loopback staging",
+      );
+    }
+    return url.origin;
   }
   if (environment === "production" && url.protocol !== "https:") {
     throw new MarketConfigError("JINMOSKIN_PUBLIC_ORIGIN", "must use HTTPS in production");
@@ -129,6 +144,20 @@ function parseEnvironment(env: NodeJS.ProcessEnv): MarketEnvironment {
     throw new MarketConfigError("NODE_ENV", "must be development, test, or production");
   }
   return value as MarketEnvironment;
+}
+
+function parseLoopbackStaging(
+  env: NodeJS.ProcessEnv,
+  environment: MarketEnvironment,
+): boolean {
+  const enabled = booleanValue(env, "JINMOSKIN_LOOPBACK_STAGING", false);
+  if (enabled && environment !== "production") {
+    throw new MarketConfigError(
+      "JINMOSKIN_LOOPBACK_STAGING",
+      "may be enabled only when NODE_ENV is production",
+    );
+  }
+  return enabled;
 }
 
 function parseTrustProxy(env: NodeJS.ProcessEnv): MarketTrustProxy {
@@ -160,6 +189,7 @@ export function loadConfig(
   cwd: string = process.cwd(),
 ): MarketApiConfig {
   const environment = parseEnvironment(env);
+  const loopbackStaging = parseLoopbackStaging(env, environment);
   const defaultOrigin = "http://127.0.0.1:5173";
   const originValue = environment === "production"
     ? requiredText(env, "JINMOSKIN_PUBLIC_ORIGIN", 2_048)
@@ -186,6 +216,21 @@ export function loadConfig(
     "JINMOSKIN_COMMERCIAL_ASSETS_PATH",
     "config/commercial-assets.json",
   );
+  if (loopbackStaging) {
+    const stagingPaths = new Map([
+      ["JINMOSKIN_DATABASE_PATH", [databaseValue, "/var/lib/jinmoskin/data/jinmoskin.sqlite"]],
+      ["JINMOSKIN_STORAGE_PATH", [storageValue, "/var/lib/jinmoskin/storage"]],
+      [
+        "JINMOSKIN_COMMERCIAL_ASSETS_PATH",
+        [commercialAssetsValue, "/opt/jinmoskin/current/config/commercial-assets.json"],
+      ],
+    ] as const);
+    for (const [key, [actual, expected]] of stagingPaths) {
+      if (actual !== expected) {
+        throw new MarketConfigError(key, `must be exactly ${expected} in loopback staging`);
+      }
+    }
+  }
   const host = optionalText(env, "JINMOSKIN_API_HOST", "127.0.0.1", 255);
   if (host !== "127.0.0.1") {
     throw new MarketConfigError(
@@ -198,19 +243,52 @@ export function loadConfig(
     "JINMOSKIN_SECURE_COOKIES",
     environment === "production",
   );
-  if (environment === "production" && !secureCookies) {
+  if (environment === "production" && !loopbackStaging && !secureCookies) {
     throw new MarketConfigError(
       "JINMOSKIN_SECURE_COOKIES",
       "must be true in production",
+    );
+  }
+  if (loopbackStaging && secureCookies) {
+    throw new MarketConfigError(
+      "JINMOSKIN_SECURE_COOKIES",
+      "must be false in loopback staging",
+    );
+  }
+
+  const trustProxy = parseTrustProxy(env);
+  if (loopbackStaging && trustProxy !== "127.0.0.1") {
+    throw new MarketConfigError(
+      "JINMOSKIN_TRUST_PROXY",
+      "must be exactly 127.0.0.1 in loopback staging",
+    );
+  }
+
+  const useXAccelRedirect = booleanValue(
+    env,
+    "JINMOSKIN_X_ACCEL_REDIRECT",
+    environment === "production",
+  );
+  if (loopbackStaging && !useXAccelRedirect) {
+    throw new MarketConfigError(
+      "JINMOSKIN_X_ACCEL_REDIRECT",
+      "must be true in loopback staging",
+    );
+  }
+  const port = integerValue(env, "JINMOSKIN_API_PORT", 3_000, 1, 65_535);
+  if (loopbackStaging && port !== 3_000) {
+    throw new MarketConfigError(
+      "JINMOSKIN_API_PORT",
+      "must be exactly 3000 in loopback staging",
     );
   }
 
   return {
     environment,
     host,
-    port: integerValue(env, "JINMOSKIN_API_PORT", 3_000, 1, 65_535),
-    trustProxy: parseTrustProxy(env),
-    publicOrigin: parseOrigin(originValue, environment),
+    port,
+    trustProxy,
+    publicOrigin: parseOrigin(originValue, environment, loopbackStaging),
     databasePath: databasePath(cwd, databaseValue),
     storagePath: absolutePath(cwd, storageValue),
     commercialAssetsPath: absolutePath(cwd, commercialAssetsValue),
@@ -231,11 +309,7 @@ export function loadConfig(
       60 * 60,
     ) * 1_000,
     secureCookies,
-    useXAccelRedirect: booleanValue(
-      env,
-      "JINMOSKIN_X_ACCEL_REDIRECT",
-      environment === "production",
-    ),
+    useXAccelRedirect,
     databaseBusyTimeoutMs: integerValue(
       env,
       "JINMOSKIN_DATABASE_BUSY_TIMEOUT_MS",

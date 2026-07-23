@@ -125,6 +125,79 @@ describe("JinmoSkin market API", () => {
     }
   });
 
+  it("allows HTTP only for an explicitly isolated production loopback staging profile", () => {
+    const stagingEnv: NodeJS.ProcessEnv = {
+      NODE_ENV: "production",
+      JINMOSKIN_LOOPBACK_STAGING: "true",
+      JINMOSKIN_PUBLIC_ORIGIN: "http://127.0.0.1:18080",
+      JINMOSKIN_API_HOST: "127.0.0.1",
+      JINMOSKIN_DATABASE_PATH: "/var/lib/jinmoskin/data/jinmoskin.sqlite",
+      JINMOSKIN_STORAGE_PATH: "/var/lib/jinmoskin/storage",
+      JINMOSKIN_COMMERCIAL_ASSETS_PATH: "/opt/jinmoskin/current/config/commercial-assets.json",
+      JINMOSKIN_TRUST_PROXY: "127.0.0.1",
+      JINMOSKIN_SECURE_COOKIES: "false",
+      JINMOSKIN_X_ACCEL_REDIRECT: "true",
+      JINMOSKIN_ADMIN_PASSWORD_HASH: "test-only-password-hash",
+      JINMOSKIN_SESSION_SECRET: "test-only-session-secret-with-32-bytes",
+    };
+
+    expect(loadConfig(stagingEnv, "C:/market-staging-test")).toMatchObject({
+      environment: "production",
+      host: "127.0.0.1",
+      trustProxy: "127.0.0.1",
+      publicOrigin: "http://127.0.0.1:18080",
+      secureCookies: false,
+      useXAccelRedirect: true,
+    });
+
+    for (const publicOrigin of [
+      "http://localhost:18080",
+      "http://[::1]:18080",
+      "https://127.0.0.1:18080",
+      "http://192.0.2.10:18080",
+      "http://2130706433:18080",
+      "http://127.0.0.1",
+      "http://127.0.0.1:80",
+    ]) {
+      expect(() => loadConfig({
+        ...stagingEnv,
+        JINMOSKIN_PUBLIC_ORIGIN: publicOrigin,
+      })).toThrow(/JINMOSKIN_PUBLIC_ORIGIN/);
+    }
+
+    for (const nodeEnvironment of ["development", "test"]) {
+      expect(() => loadConfig({
+        ...stagingEnv,
+        NODE_ENV: nodeEnvironment,
+      })).toThrow(/JINMOSKIN_LOOPBACK_STAGING.*only when NODE_ENV is production/);
+    }
+
+    for (const unsafe of [
+      { JINMOSKIN_API_HOST: "localhost" },
+      { JINMOSKIN_API_HOST: "0.0.0.0" },
+      { JINMOSKIN_TRUST_PROXY: "true" },
+      { JINMOSKIN_TRUST_PROXY: "1" },
+      { JINMOSKIN_SECURE_COOKIES: "true" },
+      { JINMOSKIN_X_ACCEL_REDIRECT: "false" },
+      { JINMOSKIN_API_PORT: "3100" },
+      { JINMOSKIN_DATABASE_PATH: "/var/lib/jinmoskin/storage/market.sqlite" },
+      { JINMOSKIN_STORAGE_PATH: "/var/lib/jinmoskin/data/storage" },
+      { JINMOSKIN_COMMERCIAL_ASSETS_PATH: "/tmp/commercial-assets.json" },
+    ]) {
+      expect(() => loadConfig({
+        ...stagingEnv,
+        ...unsafe,
+      })).toThrow();
+    }
+
+    const { JINMOSKIN_LOOPBACK_STAGING: _flag, ...withoutOptIn } = stagingEnv;
+    expect(() => loadConfig({
+      ...withoutOptIn,
+      JINMOSKIN_SECURE_COOKIES: "true",
+    })).toThrow(/must use HTTPS in production/);
+    expect(() => loadConfig(withoutOptIn)).toThrow(/must be true in production/);
+  });
+
   it("returns bounded health data and security headers", async () => {
     const fixture = await createMarketFixture();
     const sessions = new AdminSessionManager(fixture.database, {
@@ -271,7 +344,7 @@ describe("JinmoSkin market API", () => {
       expect(setCookieText).toMatch(/HttpOnly/i);
       expect(setCookieText).toMatch(/Secure/i);
       expect(setCookieText).toMatch(/SameSite=Strict/i);
-      expect(setCookieText).toMatch(/Path=\//i);
+      expect(setCookieText).toMatch(/Path=\/api\/admin(?:;|$)/i);
       const cookie = cookiePair(setCookie);
       const csrfToken = login.json().csrfToken as string;
       expect(JSON.stringify(fixture.database.connection.prepare(

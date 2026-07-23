@@ -58,6 +58,8 @@ interface DeleteOperationPayload {
   }[];
 }
 
+type StoredVersion = ReturnType<MarketRepository["versions"]>[number];
+
 function recordValue(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? value as Record<string, unknown>
@@ -152,6 +154,69 @@ export class MarketService {
     await this.storage.initialize();
     await this.recoverInterruptedFileOperations();
     await this.storage.cleanupAllStaging();
+    await this.reconcileAllObjectPermissions();
+  }
+
+  private async makeVersionsPrivate(versions: readonly StoredVersion[]): Promise<void> {
+    let failed = false;
+    for (const version of versions) {
+      for (const objectPath of [version.archivePath, version.previewPath]) {
+        try {
+          await this.storage.makeObjectPrivate(objectPath);
+        } catch {
+          failed = true;
+        }
+      }
+    }
+    if (failed) {
+      throw new MarketError(
+        "STORAGE_PERMISSION_RECONCILE_FAILED",
+        "stored object permissions could not be reconciled",
+        500,
+      );
+    }
+  }
+
+  private async reconcileThemeObjectPermissions(id: string): Promise<void> {
+    const theme = this.repository.findThemeById(id);
+    if (!theme) throw new MarketError("THEME_NOT_FOUND", "theme was not found", 404);
+    const versions = this.repository.versions(id);
+    await this.makeVersionsPrivate(versions);
+    if (theme.status !== "published") return;
+    const current = theme.currentVersionId
+      ? versions.find((version) => version.id === theme.currentVersionId)
+      : undefined;
+    if (!current || current.status !== "published") {
+      throw new MarketError(
+        "STORAGE_PERMISSION_STATE_INVALID",
+        "published object permission state is invalid",
+        500,
+      );
+    }
+    await this.storage.makePublishedArchiveReadable(current.archivePath);
+  }
+
+  private async reconcileAllObjectPermissions(): Promise<void> {
+    const themes = this.repository.listAdminThemes().map((theme) => ({
+      theme,
+      versions: this.repository.versions(theme.id),
+    }));
+    await this.makeVersionsPrivate(themes.flatMap(({ versions }) => versions));
+    for (const { theme, versions } of themes) {
+      if (theme.status !== "published") continue;
+      const record = this.repository.findThemeById(theme.id);
+      const current = record?.currentVersionId
+        ? versions.find((version) => version.id === record.currentVersionId)
+        : undefined;
+      if (!record || !current || current.status !== "published") {
+        throw new MarketError(
+          "STORAGE_PERMISSION_STATE_INVALID",
+          "published object permission state is invalid",
+          500,
+        );
+      }
+      await this.storage.makePublishedArchiveReadable(current.archivePath);
+    }
   }
 
   private async recoverInterruptedFileOperations(): Promise<void> {
@@ -397,6 +462,10 @@ export class MarketService {
   }
 
   async publishTheme(id: string): Promise<AdminThemeDetail> {
+    return this.withMutation(() => this.performPublishTheme(id));
+  }
+
+  private async performPublishTheme(id: string): Promise<AdminThemeDetail> {
     const candidate = this.repository.publishCandidate(id);
     if (!candidate.licenseId.trim() || !candidate.attribution.trim()) {
       throw new MarketError("PUBLISH_RIGHTS_DECLARATION_REQUIRED", "license and attribution are required", 409);
@@ -429,12 +498,49 @@ export class MarketService {
       revalidation.previewSha256 !== candidate.previewSha256) {
       throw new MarketError("PUBLISH_OBJECT_INVALID", "published object identity does not match its record", 409);
     }
-    this.repository.publish(id, candidate.id, this.#now().toISOString());
+    await this.makeVersionsPrivate(this.repository.versions(id));
+    try {
+      this.repository.publish(id, candidate.id, this.#now().toISOString());
+    } catch (error) {
+      try {
+        await this.reconcileThemeObjectPermissions(id);
+      } catch {
+        throw new MarketError(
+          "STORAGE_PERMISSION_RECONCILE_FAILED",
+          "publish failed and stored object permissions require startup reconciliation",
+          500,
+        );
+      }
+      throw error;
+    }
+    await this.reconcileThemeObjectPermissions(id);
     return this.adminTheme(id);
   }
 
-  withdrawTheme(id: string): AdminThemeDetail {
-    this.repository.withdraw(id, this.#now().toISOString());
+  async withdrawTheme(id: string): Promise<AdminThemeDetail> {
+    return this.withMutation(() => this.performWithdrawTheme(id));
+  }
+
+  private async performWithdrawTheme(id: string): Promise<AdminThemeDetail> {
+    if (!this.repository.findThemeById(id)) {
+      throw new MarketError("THEME_NOT_FOUND", "theme was not found", 404);
+    }
+    await this.makeVersionsPrivate(this.repository.versions(id));
+    try {
+      this.repository.withdraw(id, this.#now().toISOString());
+    } catch (error) {
+      try {
+        await this.reconcileThemeObjectPermissions(id);
+      } catch {
+        throw new MarketError(
+          "STORAGE_PERMISSION_RECONCILE_FAILED",
+          "withdrawal failed and stored object permissions require startup reconciliation",
+          500,
+        );
+      }
+      throw error;
+    }
+    await this.reconcileThemeObjectPermissions(id);
     return this.adminTheme(id);
   }
 
