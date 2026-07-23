@@ -1,8 +1,8 @@
 # JinmoSkin Market Windows 本地端到端验收报告
 
-验收日期：2026-07-23  
-分支：`feat/jinmoskin-local-e2e`  
-结论：**允许进入隔离 Linux staging 继续验证；不允许公开上线或连接生产环境。**
+- 验收日期：2026-07-23
+- 分支：`feat/jinmoskin-local-e2e`
+- 结论：**允许进入隔离 Linux staging 继续验证；不允许公开上线或连接生产环境。**
 
 本次验收只使用 loopback、一次性本地凭据和 Git 忽略的隔离目录。没有连接 Google Cloud、修改 Cloudflare/DNS、使用生产域名或复用生产凭据。本文不记录管理员明文密码、Cookie、session/CSRF token、session secret、权利证据全文或绝对生产路径。
 
