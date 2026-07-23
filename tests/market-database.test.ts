@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { performance } from "node:perf_hooks";
 import { stat } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { MarketDatabase } from "@open-chatgpt-skin/market-core";
@@ -60,6 +61,81 @@ describe("JinmoSkin market database", () => {
       expect(() => fixture.database.transaction(() => Promise.resolve()))
         .toThrowError(expect.objectContaining({ code: "DATABASE_ASYNC_TRANSACTION_FORBIDDEN" }));
     } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it("returns SQLITE_BUSY after a short timeout and remains writable after lock release", async () => {
+    const fixture = await createMarketFixture();
+    const busyTimeoutMs = 25;
+    const contender = new MarketDatabase({
+      path: fixture.database.path,
+      busyTimeoutMs,
+    });
+    let lockHeld = false;
+    try {
+      expect(contender.connection.prepare("PRAGMA busy_timeout").get()?.timeout)
+        .toBe(busyTimeoutMs);
+
+      fixture.database.connection.exec("BEGIN IMMEDIATE");
+      lockHeld = true;
+      fixture.database.appendAudit(
+        "test.lock-holder",
+        "test",
+        null,
+        { result: "pending" },
+        "2026-01-01T00:00:00.000Z",
+      );
+
+      let busyError: unknown;
+      const startedAt = performance.now();
+      try {
+        contender.transaction(() => {
+          contender.appendAudit(
+            "test.contended",
+            "test",
+            null,
+            { result: "unexpected" },
+            "2026-01-01T00:00:01.000Z",
+          );
+        });
+      } catch (error) {
+        busyError = error;
+      }
+      const elapsedMs = performance.now() - startedAt;
+
+      expect(busyError).toMatchObject({
+        code: "ERR_SQLITE_ERROR",
+        errcode: 5,
+        errstr: "database is locked",
+      });
+      expect(elapsedMs).toBeGreaterThanOrEqual(busyTimeoutMs / 2);
+      expect(elapsedMs).toBeLessThan(1_000);
+
+      fixture.database.connection.exec("COMMIT");
+      lockHeld = false;
+
+      contender.transaction(() => {
+        contender.appendAudit(
+          "test.post-release",
+          "test",
+          null,
+          { result: "committed" },
+          "2026-01-01T00:00:02.000Z",
+        );
+      });
+      expect(contender.connection.prepare(
+        "SELECT action FROM audit_log ORDER BY id",
+      ).all().map((row) => row.action)).toEqual([
+        "test.lock-holder",
+        "test.post-release",
+      ]);
+      expect(contender.connection.prepare("PRAGMA integrity_check").get()?.integrity_check)
+        .toBe("ok");
+      expect(contender.connection.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+    } finally {
+      if (lockHeld) fixture.database.connection.exec("ROLLBACK");
+      contender.close();
       await fixture.cleanup();
     }
   });

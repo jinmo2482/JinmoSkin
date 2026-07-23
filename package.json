@@ -45,6 +45,7 @@
     "market:dev": "npm run build -w @open-chatgpt-skin/market-core && tsx scripts/market-dev.ts",
     "market:build": "npm run build -w @open-chatgpt-skin/market-core && npm run build -w @open-chatgpt-skin/market-api && npm run typecheck -w @open-chatgpt-skin/market-web && npm run build -w @open-chatgpt-skin/market-web",
     "market:test": "vitest run tests/market",
+    "market:smoke": "npm run build -w @open-chatgpt-skin/market-api && tsx --tsconfig tsconfig.scripts.json scripts/market-smoke.ts",
     "market:migrate": "npm run build -w @open-chatgpt-skin/market-core && npm run migrate -w @open-chatgpt-skin/market-core",
     "market:hash-password": "npm run build -w @open-chatgpt-skin/market-core && npm run hash-password -w @open-chatgpt-skin/market-core",
     "market:verify": "npm run market:build && npm run market:test && tsx --tsconfig tsconfig.scripts.json scripts/verify-market.ts && npm run verify:commercial-assets",
