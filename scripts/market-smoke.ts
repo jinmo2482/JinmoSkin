@@ -152,7 +152,7 @@ function extractLocalSession(response: Response, body: AdminSessionView): {
     "local session cookie is missing HttpOnly");
   ensure(/(?:^|;\s*)SameSite=Strict(?:;|$)/i.test(setCookie),
     "local session cookie is missing SameSite=Strict");
-  ensure(/(?:^|;\s*)Path=\/(?:;|$)/i.test(setCookie),
+  ensure(/(?:^|;\s*)Path=\/api\/admin(?:;|$)/i.test(setCookie),
     "local session cookie has an unexpected path");
   ensure(!/(?:^|;\s*)Secure(?:;|$)/i.test(setCookie),
     "local session cookie must not use Secure over loopback HTTP");
