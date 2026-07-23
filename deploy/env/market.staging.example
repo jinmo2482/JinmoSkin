@@ -1,0 +1,19 @@
+# Copy values into /etc/jinmoskin/market.env through a root-only deployment
+# channel. Never store a real hash or secret in this template or in Git.
+JINMOSKIN_ADMIN_PASSWORD_HASH=REPLACE_WITH_STAGING_SCRYPT_HASH
+# Intentionally shorter than the enforced minimum so an unedited template can
+# never start with a public, predictable session-signing secret.
+JINMOSKIN_SESSION_SECRET=REPLACE_ME
+JINMOSKIN_DATABASE_PATH=/var/lib/jinmoskin/data/jinmoskin.sqlite
+JINMOSKIN_STORAGE_PATH=/var/lib/jinmoskin/storage
+JINMOSKIN_PUBLIC_ORIGIN=http://127.0.0.1:18080
+JINMOSKIN_API_HOST=127.0.0.1
+JINMOSKIN_API_PORT=3000
+JINMOSKIN_TRUST_PROXY=127.0.0.1
+JINMOSKIN_SECURE_COOKIES=false
+JINMOSKIN_X_ACCEL_REDIRECT=true
+JINMOSKIN_COMMERCIAL_ASSETS_PATH=/opt/jinmoskin/current/config/commercial-assets.json
+JINMOSKIN_SESSION_TTL_SECONDS=43200
+JINMOSKIN_SESSION_CLEANUP_SECONDS=300
+JINMOSKIN_DATABASE_BUSY_TIMEOUT_MS=5000
+JINMOSKIN_LOG_LEVEL=info

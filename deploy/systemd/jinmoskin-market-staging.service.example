@@ -1,0 +1,77 @@
+[Unit]
+Description=JinmoSkin Theme Market API (isolated loopback staging)
+Documentation=https://github.com/jinmo2482/JinmoSkin
+After=local-fs.target network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=jinmoskin
+Group=jinmoskin-download
+WorkingDirectory=/opt/jinmoskin/current
+
+# The dedicated staging flag keeps ordinary production mode fail-closed for
+# HTTPS/Secure cookies while permitting only an explicit loopback HTTP origin.
+Environment=NODE_ENV=production
+Environment=JINMOSKIN_LOOPBACK_STAGING=true
+Environment="NODE_OPTIONS=--max-old-space-size=384"
+Environment=VIPS_CONCURRENCY=1
+Environment=MALLOC_ARENA_MAX=2
+Environment=UV_THREADPOOL_SIZE=2
+EnvironmentFile=/etc/jinmoskin/market.env
+
+# Render this placeholder to the absolute, checksum-verified, project-specific
+# Node binary. Do not point it at a host-global Node installation.
+ExecStart=@JINMOSKIN_NODE_BINARY@ apps/market-api/dist/cli.js
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=30s
+TimeoutStopSec=30s
+KillSignal=SIGTERM
+OOMPolicy=stop
+# SQLite WAL/SHM and every default-created runtime file start private. The
+# application explicitly grants 0640 only to the current published archive.
+UMask=0077
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_UNIX AF_INET
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+KeyringMode=private
+RemoveIPC=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+ReadOnlyPaths=/opt/jinmoskin/current /etc/jinmoskin
+ReadWritePaths=/var/lib/jinmoskin/data /var/lib/jinmoskin/storage
+
+# The API only needs loopback ingress from Nginx and no non-loopback egress.
+# systemd will warn, rather than weaken filesystem isolation, on kernels where
+# the IPAddress policy cannot be installed.
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+MemoryAccounting=true
+MemoryHigh=560M
+MemoryMax=700M
+TasksAccounting=true
+TasksMax=128
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

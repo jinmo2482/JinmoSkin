@@ -1,0 +1,93 @@
+# JinmoSkin isolated staging. This file intentionally has no public listener,
+# production domain, TLS, HSTS, Cloudflare setting, or IPv6 wildcard.
+# It is included from Nginx's existing `http` context.
+
+limit_req_zone $binary_remote_addr zone=jinmoskin_staging_api:1m rate=10r/s;
+limit_conn_zone $binary_remote_addr zone=jinmoskin_staging_downloads:1m;
+
+# Do not record client IP, raw request/request_uri, query, referrer, user-agent,
+# Cookie, Authorization, CSRF token, or request body.
+log_format jinmoskin_staging_privacy
+    '$time_iso8601 method=$request_method uri=$uri status=$status '
+    'bytes=$body_bytes_sent request_time=$request_time '
+    'upstream_time=$upstream_response_time api_request_id=$upstream_http_x_request_id';
+
+server {
+    listen 127.0.0.1:8080 default_server;
+    server_name _;
+
+    root /opt/jinmoskin/current/apps/market-web/dist;
+    index index.html;
+    autoindex off;
+    server_tokens off;
+
+    access_log /var/log/jinmoskin/nginx-access.log jinmoskin_staging_privacy;
+    error_log /var/log/jinmoskin/nginx-error.log warn;
+
+    client_max_body_size 34m;
+    client_body_timeout 30s;
+    send_timeout 60s;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Content-Security-Policy "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; font-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+    add_header Cache-Control "no-store" always;
+
+    location /api/ {
+        limit_req zone=jinmoskin_staging_api burst=20 nodelay;
+        limit_req_status 429;
+        limit_req_log_level notice;
+
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        # Preserve the browser-visible tunnel origin (127.0.0.1:18080).
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto http;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Request-Id $request_id;
+        proxy_request_buffering on;
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 120s;
+        proxy_read_timeout 120s;
+    }
+
+    # Only API-authorized, currently published archives may reach this alias.
+    # Direct client requests are rejected by `internal`.
+    location /_protected/themes/ {
+        internal;
+        limit_conn jinmoskin_staging_downloads 4;
+        limit_conn_status 429;
+        alias /var/lib/jinmoskin/storage/themes/;
+        autoindex off;
+        disable_symlinks on from=/var/lib/jinmoskin/storage/themes;
+        max_ranges 0;
+        types { }
+        default_type application/vnd.open-chatgpt-skin+zip;
+        limit_except GET { deny all; }
+    }
+
+    # These paths must never fall through to the SPA shell.
+    location = /storage { return 404; }
+    location ^~ /storage/ { return 404; }
+    location = /data { return 404; }
+    location ^~ /data/ { return 404; }
+    location = /_protected { return 404; }
+    location ^~ /_protected/ { return 404; }
+    location = /api { return 404; }
+    location ~* (?:^|/)\.env(?:\.|$) { return 404; }
+    location ~* \.(?:db|map|sqlite|sqlite3|sqlite-wal|sqlite-shm|sqlite-journal)(?:$|/) { return 404; }
+    location ~ /\. { return 404; }
+
+    location = /index.html {
+        try_files $uri =404;
+        expires -1;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
