@@ -5,9 +5,12 @@
     { "path": "./apps/theme-studio" },
     { "path": "./packages/theme-schema" },
     { "path": "./packages/theme-core" },
+    { "path": "./packages/market-core" },
     { "path": "./packages/cdp-adapter" },
     { "path": "./packages/theme-studio-core" },
     { "path": "./runtime/windows" },
-    { "path": "./runtime/theme-studio-service" }
+    { "path": "./runtime/theme-studio-service" },
+    { "path": "./apps/market-api" },
+    { "path": "./apps/market-web" }
   ]
 }

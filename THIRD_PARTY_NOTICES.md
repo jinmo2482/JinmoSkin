@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Status: JinmoSkin branding and commercial-asset isolation inventory, reviewed on 2026-07-22.
+Status: JinmoSkin market MVP and commercial-asset isolation inventory, reviewed on 2026-07-23.
 
 The `desktop-commercial` release profile requires this file and the repository root `LICENSE` at the root of every staged payload. Source and payload verification fail when either required notice is missing or differs from its approved hash.
 
@@ -27,11 +27,16 @@ Versions below are the resolved versions in `package-lock.json` after the Founda
 
 | Package | Version | Declared license | Primary use |
 |---|---:|---|---|
-| `@phosphor-icons/react` | 2.1.10 | MIT | Browser UI icons; code is bundled into Theme Studio |
+| `@fastify/cookie` | 11.1.2 | MIT | Market API administrator session Cookie parsing and serialization |
+| `@fastify/multipart` | 10.1.0 | MIT | Bounded streaming `.ocskin` administrator uploads |
+| `@fastify/rate-limit` | 11.1.0 | MIT | In-process administrator login and public media/download throttling |
+| `@phosphor-icons/react` | 2.1.10 | MIT | Browser UI icons bundled into Theme Studio and the market website |
 | `fflate` | 0.8.3 | MIT | `.ocskin` ZIP handling |
+| `fastify` | 5.10.0 | MIT | Loopback market HTTP API and structured request handling |
 | `linkedom` | 0.18.13 | ISC | Runtime DOM tests |
-| `react` | 19.0.0 | MIT | Theme Studio browser bundle |
-| `react-dom` | 19.0.0 | MIT | Theme Studio browser bundle |
+| `react` | 19.0.0 | MIT | Theme Studio and market website browser bundles |
+| `react-dom` | 19.0.0 | MIT | Theme Studio and market website browser bundles |
+| `react-router-dom` | 7.18.1 | MIT | Static market website client-side routing |
 | `sharp` | 0.35.3 | Apache-2.0 | Image processing; native binary and libvips distribution require separate payload review |
 | `ws` | 8.21.1 | MIT | CDP WebSocket runtime |
 | `zod` | 3.25.76 | MIT | Runtime/schema validation |
@@ -46,7 +51,7 @@ Versions below are the resolved versions in `package-lock.json` after the Founda
 | `jsdom` | 26.0.0 | MIT | Development/test |
 | `tsx` | 4.23.1 | MIT | Build/release scripts |
 | `typescript` | 5.9.3 | Apache-2.0 | Build toolchain |
-| `vite` | 6.4.3 | MIT | Theme Studio build/development server |
+| `vite` | 6.4.3 | MIT | Theme Studio and market website build/development servers |
 | `vite-plugin-singlefile` | 2.3.0 | MIT | Theme Studio single-file bundle |
 | `vitest` | 3.2.7 | MIT | Development/test |
 

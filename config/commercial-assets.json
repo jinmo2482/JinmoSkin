@@ -18,7 +18,7 @@
       "classification": "jinmoskin-distributable",
       "sha256": "6d5ef6610d5ca52c58c6e7d1c87eccf636411bafd56551c297c9fb811afedbc1",
       "mediaType": "image/svg+xml",
-      "releaseTargets": ["desktop-commercial"]
+      "releaseTargets": ["desktop-commercial", "market-web"]
     },
     {
       "path": "assets/branding/jinmoskin-mark.webp",
@@ -352,7 +352,7 @@
     {
       "path": "THIRD_PARTY_NOTICES.md",
       "classification": "jinmoskin-distributable",
-      "sha256": "0ba6ea97b2f71eebbdefe00e8514791e27f59278d2b1cbe8ff7375149079a722",
+      "sha256": "3e5698f41b599aef478f9deac504e40625febb2b9e1bbf9f2769ad36b468925e",
       "mediaType": null,
       "releaseTargets": ["desktop-commercial"]
     }
@@ -403,6 +403,13 @@
         "LICENSE",
         "THIRD_PARTY_NOTICES.md"
       ]
+    },
+    "market-web": {
+      "assetPaths": [
+        "assets/branding/jinmoskin-mark.svg"
+      ],
+      "themeIds": [],
+      "rootNotices": []
     }
   }
 }

@@ -354,6 +354,14 @@ async function readZipEntries(bytes: Uint8Array): Promise<Map<string, Uint8Array
     };
     const complete = (): void => {
       if (!settled && inputComplete && pending === 0) {
+        if (seen.size !== expectedEntries.size ||
+          [...expectedEntries.keys()].some((name) => !seen.has(name))) {
+          fail(new ThemeValidationError(
+            "ARCHIVE_STRUCTURE_INVALID",
+            "ZIP central directory contains an entry without matching local data",
+          ));
+          return;
+        }
         settled = true;
         resolve(entries);
       }

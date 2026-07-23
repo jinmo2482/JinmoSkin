@@ -1,8 +1,11 @@
+import { resolve } from "node:path";
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import {
   OCSKIN_MAX_ENTRY_COUNT,
   OCSKIN_MAX_METADATA_BYTES,
+  loadThemeDirectory,
+  packTheme,
   unpackTheme,
 } from "@open-chatgpt-skin/theme-core";
 
@@ -27,6 +30,47 @@ function replaceArchiveName(
     }
   }
   if (replacements < 2) throw new Error("ZIP test did not find local and central names");
+  return output;
+}
+
+function addCentralDirectoryOnlyEntry(
+  archive: Uint8Array,
+  from: string,
+  to: string,
+): Uint8Array {
+  const sourceName = strToU8(from);
+  const targetName = strToU8(to);
+  if (sourceName.length !== targetName.length) throw new Error("ZIP test names must have equal length");
+  const eocdOffset = archive.length - 22;
+  const eocd = new DataView(archive.buffer, archive.byteOffset + eocdOffset, 22);
+  const centralOffset = eocd.getUint32(16, true);
+  const centralBytes = eocd.getUint32(12, true);
+  const entryCount = eocd.getUint16(10, true);
+  let cursor = centralOffset;
+  let cloned: Uint8Array | undefined;
+  while (cursor < centralOffset + centralBytes) {
+    const view = new DataView(archive.buffer, archive.byteOffset + cursor);
+    const nameBytes = view.getUint16(28, true);
+    const extraBytes = view.getUint16(30, true);
+    const commentBytes = view.getUint16(32, true);
+    const entryBytes = 46 + nameBytes + extraBytes + commentBytes;
+    const name = archive.subarray(cursor + 46, cursor + 46 + nameBytes);
+    if (name.length === sourceName.length && sourceName.every((value, index) => name[index] === value)) {
+      cloned = archive.slice(cursor, cursor + entryBytes);
+      cloned.set(targetName, 46);
+      break;
+    }
+    cursor += entryBytes;
+  }
+  if (!cloned) throw new Error("ZIP test source central entry was not found");
+  const output = new Uint8Array(archive.length + cloned.length);
+  output.set(archive.subarray(0, eocdOffset), 0);
+  output.set(cloned, eocdOffset);
+  output.set(archive.subarray(eocdOffset), eocdOffset + cloned.length);
+  const outputEocd = new DataView(output.buffer, eocdOffset + cloned.length, 22);
+  outputEocd.setUint16(8, entryCount + 1, true);
+  outputEocd.setUint16(10, entryCount + 1, true);
+  outputEocd.setUint32(12, centralBytes + cloned.length, true);
   return output;
 }
 
@@ -77,6 +121,19 @@ describe("ocskin adversarial archive boundaries", () => {
       "assets/Avatar.png": png,
       "assets/avatar.png": png,
     }))).rejects.toMatchObject({ code: "ARCHIVE_ENTRY_DUPLICATE" });
+  });
+
+  it("rejects central-directory entries that have no matching local file", async () => {
+    const valid = packTheme(await loadThemeDirectory(
+      resolve("themes/builtin/jinmo-midnight"),
+    ));
+    const forged = addCentralDirectoryOnlyEntry(
+      valid,
+      "assets/background.webp",
+      "assets/backgroune.webp",
+    );
+    await expect(unpackTheme(forged))
+      .rejects.toMatchObject({ code: "ARCHIVE_STRUCTURE_INVALID" });
   });
 
   it("rejects directory traversal, absolute, reserved, and unknown paths", async () => {

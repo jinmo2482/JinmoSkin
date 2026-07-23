@@ -14,3 +14,16 @@ docs/assets/design-qa/
 design-qa.md
 private-themes/
 themes/local/
+
+# JinmoSkin Market runtime state. Only empty directory markers are tracked.
+.env
+.env.*
+!.env.example
+data/*
+!data/.gitkeep
+storage/*
+!storage/.gitkeep
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal

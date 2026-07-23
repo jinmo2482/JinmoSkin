@@ -1,0 +1,64 @@
+[Unit]
+Description=JinmoSkin Theme Market API
+Documentation=https://github.com/jinmo2482/JinmoSkin
+After=network.target
+
+[Service]
+Type=simple
+User=jinmoskin
+Group=jinmoskin-download
+WorkingDirectory=/opt/jinmoskin/current
+Environment=NODE_ENV=production
+Environment="NODE_OPTIONS=--max-old-space-size=384"
+Environment=VIPS_CONCURRENCY=1
+Environment=MALLOC_ARENA_MAX=2
+Environment=UV_THREADPOOL_SIZE=2
+# The EnvironmentFile must use JINMOSKIN_TRUST_PROXY=127.0.0.1 with the
+# companion Nginx config; never use an unbounded true value in production.
+EnvironmentFile=/etc/jinmoskin/market-api.env
+
+# Keep this path synchronized with the built market-api package entry point.
+ExecStart=/usr/bin/node apps/market-api/dist/cli.js
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=30s
+TimeoutStopSec=30s
+KillSignal=SIGTERM
+UMask=0027
+
+# The release and configuration trees are read-only to the API. Persistent
+# runtime writes are limited to the provisioned database/storage root; the
+# PrivateTmp namespace below is ephemeral and isolated from the host /tmp.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ReadWritePaths=/var/lib/jinmoskin
+
+# Deliberately leave headroom for Nginx, SQLite page cache, journald, and the OS
+# on the 1 GB target. Sharp/libvips native memory is included by the cgroup limit
+# but is not fully constrained by V8's heap setting.
+MemoryAccounting=true
+MemoryHigh=560M
+MemoryMax=700M
+TasksAccounting=true
+TasksMax=128
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

@@ -12,7 +12,7 @@
 2. 只有分类为 `jinmoskin-distributable`、具有完整权利证据，并且被目标发布 profile 明确引用的文件，才可以进入对应商业载荷。
 3. “仓库可保留”“开发时可读取”“主题格式校验通过”都不代表“商业发布获准”。`upstream-fixture`、`development-demo` 和 `blocked` 均不得进入商业发布 profile。
 4. 发布载荷必须从准入 profile 生成，而不是复制整个主题目录或源 catalog。当前商业桌面 profile 为 `desktop-commercial`。
-5. 根 `LICENSE` 和 `THIRD_PARTY_NOTICES.md` 是商业桌面载荷的必需声明文件；缺失、内容哈希不符或未列入 release manifest 都会失败。
+5. 根 `LICENSE` 和 `THIRD_PARTY_NOTICES.md` 是商业桌面载荷的必需声明文件；缺失、内容哈希不符或未列入 release manifest 都会失败。静态市场站点使用独立的 `market-web` profile，只选择已批准的 JinmoSkin 标识，不会复制整个 `assets/` 目录。
 6. 分类和哈希不能用来创造权利。没有足够证据的素材按不可发行处理，直至完成独立审查和显式准入。
 
 ## 2. 四种分类
@@ -34,7 +34,7 @@
 - `themes/builtin/jinmo-midnight/`：主题定义、背景和预览为 JinmoSkin 原创首发主题；`LICENSE.md` 给出 MIT 授权，`PROVENANCE.md` 记录生成条件及输出哈希，`manifest.json` 记录发布文件字节数与哈希。
 - 生成过程不访问网络、不使用随机输入、不加载字体或第三方视觉材料。固定输入和固定编码参数提供可重复生成证据；原始 RGBA 哈希用于校验视觉目标，编码文件 SHA-256 用于校验字节身份。
 
-这些证据支持把对应文件分类为 `jinmoskin-distributable`；实际进入哪个产物仍由 profile 决定。当前桌面商业主题清单只允许 `jinmo-midnight`，源 catalog 中的其他主题不会被复制到商业 catalog。
+这些证据支持把对应文件分类为 `jinmoskin-distributable`；实际进入哪个产物仍由 profile 决定。当前桌面商业主题清单只允许 `jinmo-midnight`，源 catalog 中的其他主题不会被复制到商业 catalog；`market-web` 只允许 Vite 精确引用 `jinmoskin-mark.svg`。
 
 ### 必须留在商业发布边界之外
 
