@@ -523,7 +523,7 @@ version_files="$(as_user jinmoskin sqlite3 -init /dev/null -readonly -separator 
           CASE WHEN t.current_version_id = v.id AND t.status = 'published' AND v.status = 'published'
                THEN 'published' ELSE 'private' END,
           v.preview_path
-     FROM theme_versions v JOIN themes t ON t.id = v.theme_id
+     FROM theme_versions v JOIN themes t ON t.id = v.theme_fk
     ORDER BY v.archive_path;")"
 while IFS=$'\t' read -r archive_path visibility preview_path; do
   [[ -z "$archive_path" && -z "$visibility" && -z "$preview_path" ]] && continue

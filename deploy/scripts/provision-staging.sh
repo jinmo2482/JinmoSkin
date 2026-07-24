@@ -6,7 +6,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 LC_ALL=C
 export PATH LC_ALL
 unset BASH_ENV ENV CDPATH GLOBIGNORE TAR_OPTIONS NODE_OPTIONS NODE_PATH 2>/dev/null || true
-for inherited_function in cut dirname find getent groupadd id install realpath runuser sort stat tr useradd usermod; do
+for inherited_function in chmod cut dirname find getent groupadd id install realpath runuser sort stat tr useradd usermod; do
   unset -f "$inherited_function" 2>/dev/null || true
 done
 
@@ -15,7 +15,7 @@ if (( EUID != 0 )); then
   exit 1
 fi
 
-for command in cut dirname find getent groupadd id install realpath runuser sort stat tr useradd usermod; do
+for command in chmod cut dirname find getent groupadd id install realpath runuser sort stat tr useradd usermod; do
   command -v "$command" >/dev/null || {
     printf 'Required provisioning command is missing: %s\n' "$command" >&2
     exit 1
@@ -155,10 +155,15 @@ install -d -o jinmoskin -g jinmoskin-download -m 2750 "$storage_root"
 # performed as the service identity. A compromised account can race only paths
 # it already controls; root will not follow a swapped child symlink.
 runuser -u jinmoskin -- install -d -g jinmoskin-download -m 2750 -- "$storage_root/themes"
-runuser -u jinmoskin -- install -d -g jinmoskin-download -m 0700 -- "$storage_root/previews"
-runuser -u jinmoskin -- install -d -g jinmoskin-download -m 0700 -- "$storage_root/staging"
-runuser -u jinmoskin -- install -d -g jinmoskin-download -m 0700 -- "$storage_root/trash"
-runuser -u jinmoskin -- install -d -g jinmoskin-download -m 0700 -- "$storage_root/recovery"
+for private_directory in previews staging trash recovery; do
+  runuser -u jinmoskin -- install -d -g jinmoskin-download -m 0700 -- \
+    "$storage_root/$private_directory"
+  # A newly created directory inherits SGID from storage_root on Linux, and
+  # chmod's numeric directory mode can preserve that bit. Clear it explicitly
+  # so provisioning alone satisfies the private 0700 contract.
+  runuser -u jinmoskin -- chmod 0700 -- "$storage_root/$private_directory"
+  runuser -u jinmoskin -- chmod g-s -- "$storage_root/$private_directory"
+done
 install -d -o root -g adm -m 0750 "$log_root"
 
 for managed in \

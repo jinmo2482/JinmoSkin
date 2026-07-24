@@ -114,6 +114,31 @@ describe("JinmoSkin isolated Linux staging deployment", () => {
     }
   });
 
+  it("normalizes private storage modes after setgid inheritance", () => {
+    const provision = repositoryFile("deploy/scripts/provision-staging.sh");
+    const verifier = repositoryFile("deploy/scripts/verify-linux.sh");
+    const privateLoop = "for private_directory in previews staging trash recovery; do";
+    const privateInstall =
+      'runuser -u jinmoskin -- install -d -g jinmoskin-download -m 0700 --';
+    const privateChmod =
+      'runuser -u jinmoskin -- chmod 0700 -- "$storage_root/$private_directory"';
+    const clearInheritedSetgid =
+      'runuser -u jinmoskin -- chmod g-s -- "$storage_root/$private_directory"';
+
+    expect(provision).toContain(privateLoop);
+    expect(provision).toContain(privateInstall);
+    expect(provision).toContain(privateChmod);
+    expect(provision).toContain(clearInheritedSetgid);
+    expect(provision.indexOf(privateInstall)).toBeLessThan(provision.indexOf(privateChmod));
+    expect(provision.indexOf(privateChmod)).toBeLessThan(
+      provision.indexOf(clearInheritedSetgid),
+    );
+    expect(provision).toMatch(/for inherited_function in chmod\b/);
+    expect(provision).toMatch(/for command in chmod\b/);
+    expect(verifier).toContain("for private_directory in previews staging trash recovery; do");
+    expect(verifier).toContain("== 700");
+  });
+
   it("preserves privileged Bash mode through the npm verification entry point", () => {
     const packageJson = JSON.parse(repositoryFile("package.json")) as {
       scripts?: Record<string, string>;
@@ -148,6 +173,8 @@ describe("JinmoSkin isolated Linux staging deployment", () => {
     expect(verifier).toContain("== 268435456");
     expect(verifier).toContain("== 335544320");
     expect(verifier).toContain("== 67108864");
+    expect(verifier).toContain("JOIN themes t ON t.id = v.theme_fk");
+    expect(verifier).not.toContain("v.theme_id");
     expect(verifier).toContain("grep -zFxq");
     expect(verifier).toContain('stat -c \'%U:%G\' "/proc/$main_pid"');
     expect(verifier).toContain("jinmoskin:jinmoskin-download");
