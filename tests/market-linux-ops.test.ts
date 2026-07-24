@@ -117,6 +117,8 @@ describe("JinmoSkin Linux staging operations", () => {
     expect(release).toContain("mv -Tf");
     expect(release).toContain("http://127.0.0.1:3000/api/health");
     expect(release).toContain("curl --disable --fail");
+    expect(release).toContain("for _attempt in {1..30}; do");
+    expect(release).not.toContain("for _attempt in {1..15}; do");
     expect(release).toContain("bootstrap_mode=1");
     expect(release).toContain("First activation requires a completely absent staging database");
     expect(release).toContain('systemctl is-active --quiet "$service_name" &&');

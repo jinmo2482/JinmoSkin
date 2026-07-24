@@ -282,7 +282,10 @@ link_switched=1
 if (( service_was_active )); then
   systemctl start "$service_name"
   healthy=0
-  for _attempt in {1..15}; do
+  # A constrained shared staging host can spend more than 15 seconds loading
+  # native dependencies and reconciling storage even when the release is
+  # healthy. Keep this bounded, but allow a conservative 30-second window.
+  for _attempt in {1..30}; do
     if systemctl is-active --quiet "$service_name" &&
       curl --disable --fail --silent --show-error --max-time 2 \
       http://127.0.0.1:3000/api/health >/dev/null; then
