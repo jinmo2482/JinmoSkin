@@ -25,9 +25,9 @@
 - x-ui、xray、hysteria-server 和 Google Ops Agent 未被停止、重启或重新配置；最终均保持正常运行，部署前后 PID 未见变化，具有 systemd restart 计数的服务均为 `NRestarts=0`。
 - `/tmp` 中上传的 artifact 三文件已经删除；没有 JinmoSkin loop mount 或 loop device。
 - 验收备份和 isolated restore 副本按证据保留策略有意保留，见第 8 节。
-- 临时 sudoers `/etc/sudoers.d/jinmoskin-staging-codex` 当前为 `root:root 0440`，**仍待用户通过受控终端删除**。本次 root 验收完成后不得永久保留该授权。
+- 临时 sudoers `/etc/sudoers.d/jinmoskin-staging-codex` 已由用户通过受控终端删除；随后使用无 sudo 的 `test ! -e` 只读确认该文件不存在。没有永久保留本次 NOPASSWD 授权。
 
-用户删除临时 sudoers 后，应在受控终端执行 sudoers 语法检查；不要把 sudo 密码放入命令、脚本、日志或报告。
+删除操作由用户在受控终端执行；Codex 未采集 `visudo -c` 的终端输出，也未采集密码或将密码放入命令、脚本、日志或报告，并且在用户删除后没有再执行 root 操作。
 
 ## 2. 证据口径
 
@@ -229,12 +229,12 @@ logrotate 使用隔离 state file 完成 debug 和 force 演练。Nginx master �
 | 24 | 安全响应头结果 | **真实通过，有低风险待整洁项**：CSP、nosniff、referrer、frame、permissions、CORP、cache 通过；部分头重复但未放宽策略。 |
 | 25 | 本地全部测试 | **通过，保留时间口径**：完整回归中 foundation 为 69 个 test files 通过、1 个跳过，550 tests 通过、5 个跳过；Market verify 为 13 个 test files 通过，80 tests 通过、3 个跳过；`npm ci`、build、typecheck、commercial-assets、Studio 与 Market build/verify/smoke 均通过。最终报告审查后再次运行 docs/Linux deploy/release/ops 4 个 test files、35 tests，全部通过；typecheck 与 final artifact-only verifier 也通过。没有把未执行的远程破坏性测试算作本地通过。 |
 | 26 | npm audit | **真实通过**：`0 vulnerabilities`。 |
-| 27 | 未解决风险 | 共享主机非隔离；第 9 节破坏性/极限测试未执行；Nginx 未 enabled；恢复副本未做 bind-mounted 业务验证；部分响应头重复；内核待维护窗口 reboot；临时 sudoers 待删除。 |
+| 27 | 未解决风险 | 共享主机非隔离；第 9 节破坏性/极限测试未执行；Nginx 未 enabled；恢复副本未做 bind-mounted 业务验证；部分响应头重复；内核待维护窗口 reboot。临时 sudoers 已撤销，不再属于残留风险。 |
 | 28 | 是否适合有限公开 staging | **不适合公开访问**。当前只适合授权人员通过 SSH tunnel 使用；没有公网入口、正式域名或 TLS。 |
 | 29 | 是否适合配置正式域名 | **不适合**。正式域名/TLS/Cloudflare、公开容量、隐私和运维责任需要独立评审与授权。 |
-| 30 | git status | 报告创建前 tracked worktree 为 clean；本报告是随后新增的文档，最终提交后必须再次核对。 |
-| 31 | 未提交修改 | 本报告写入时仅预期本报告待提交；release 输出和本地受限目录由 Git ignore。不得把任何凭据或服务器日志加入提交。 |
-| 32 | 是否存在残留进程、端口、挂载、凭据或测试文件 | 见第 11 节：无 tunnel/18080 listener、无 JinmoSkin mount/loop、无 `/tmp` artifact、无 `/run` 协调文件；API/Nginx、root-only staging 配置、保留的 backup/restore 和本地受保护临时凭据属于明确保留项；临时 sudoers 仍待用户删除。 |
+| 30 | git status | 报告与权限撤销记录提交后再次核对，tracked worktree 为 clean；没有自动 push 或创建 PR。 |
+| 31 | 未提交修改 | **无**。release 输出和本地受限目录由 Git ignore；没有把凭据或服务器日志加入提交。 |
+| 32 | 是否存在残留进程、端口、挂载、凭据或测试文件 | 见第 11 节：无 tunnel/18080 listener、无 JinmoSkin mount/loop、无 `/tmp` artifact、无 `/run` 协调文件；API/Nginx、root-only staging 配置、保留的 backup/restore 和本地受保护临时凭据属于明确保留项；临时 sudoers 已确认不存在。 |
 
 ## 11. 最终清理与保留项
 
@@ -256,11 +256,11 @@ logrotate 使用隔离 state file 完成 debug 和 force 演练。Nginx master �
 - 受限权限的验收 backup 与 isolated restore；
 - Git ignored、ACL 受限的本地 staging 临时凭据文件，由用户按既定策略决定何时删除。
 
-必须由用户完成：删除 `/etc/sudoers.d/jinmoskin-staging-codex` 并校验 sudoers 配置。该文件仅为本次部署授权，不能作为 staging 的永久运行依赖。
+临时授权收尾已完成：用户删除 `/etc/sudoers.d/jinmoskin-staging-codex` 后，Codex 使用无 sudo 的只读检查确认该文件不存在。该授权不是 staging 的运行依赖。
 
 ## 12. 上线判断
 
-本次结论只覆盖“共享服务器非破坏性、仅 loopback、经 SSH tunnel 的 staging”。它没有开放公网端口，没有配置正式域名、TLS 或 Cloudflare，也没有修改现有业务服务。只要临时 sudoers 被及时删除、保留的备份/restore 容量继续受控，这套环境可用于后续小规模、串行的内部验收。
+本次结论只覆盖“共享服务器非破坏性、仅 loopback、经 SSH tunnel 的 staging”。它没有开放公网端口，没有配置正式域名、TLS 或 Cloudflare，也没有修改现有业务服务。临时 sudoers 已撤销；只要保留的备份/restore 容量继续受控，这套环境可用于后续小规模、串行的内部验收。
 
 它不构成公开 staging 或生产上线批准。完成独立可销毁 VM 上的 reboot、SIGKILL、OOM、磁盘/inode/WAL 满和极限负载演练之前，不应把这些故障恢复能力标为通过。
 
