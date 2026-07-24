@@ -237,6 +237,8 @@ Nginx 被攻陷后可读取当前 published archive，这是 shared group 设计
 
 staging unit 使用非 root、`ProtectSystem=strict`、`ProtectHome`、`PrivateTmp`、`PrivateDevices`、`NoNewPrivileges`、空 capability sets、kernel/control-group/namespace 限制，并仅允许写 data/storage。`IPAddressDeny=any` + `IPAddressAllow=localhost` 把 API 网络限制在回环；若目标 kernel/systemd 无法实施该策略，必须记录为安全缺口，不能用公网 listener 补偿。
 
+unit 不得启用 `RestrictSUIDSGID`：runtime 必须在已经过路径、symlink、hardlink、owner 与边界验证的 storage 目录上创建或恢复 setgid `2750`，以维持 `jinmoskin-download` 组继承；该 systemd 选项会让合法的 `mkdir`/`chmod` 返回 `EPERM`。API 仍是非 root、`NoNewPrivileges=true`、空 capability sets，且只能修改它拥有的受控 data/storage 路径。
+
 资源起点：
 
 - 共享 staging 的 V8 heap 192 MiB；

@@ -83,6 +83,7 @@ describe("JinmoSkin isolated Linux staging deployment", () => {
       expect(unit).toContain(required);
     }
     expect(unit).not.toMatch(/^ExecStart=\/usr\/bin\/node/m);
+    expect(unit).not.toContain("RestrictSUIDSGID=");
     expectOnlyLoopbackIpv4(unit);
   });
 
@@ -142,6 +143,8 @@ describe("JinmoSkin isolated Linux staging deployment", () => {
     expect(verifier).toContain("== jinmoskin-download");
     expect(verifier).toContain("== 0077");
     expect(verifier).toContain("== /opt/jinmoskin/current");
+    expect(verifier).toContain("--property RestrictSUIDSGID --value");
+    expect(verifier).toContain("required setgid storage contract");
     expect(verifier).toContain("== 268435456");
     expect(verifier).toContain("== 335544320");
     expect(verifier).toContain("== 67108864");

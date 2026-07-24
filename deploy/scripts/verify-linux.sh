@@ -301,6 +301,10 @@ as_root systemctl is-active --quiet -- "$service_name"
   printf '%s\n' 'The loaded staging unit has an unexpected working directory.' >&2
   exit 1
 }
+[[ "$(as_root systemctl show --property RestrictSUIDSGID --value -- "$service_name")" == no ]] || {
+  printf '%s\n' 'RestrictSUIDSGID conflicts with the required setgid storage contract.' >&2
+  exit 1
+}
 [[ "$(as_root systemctl show --property MemoryHigh --value -- "$service_name")" == 268435456 ]] || {
   printf '%s\n' 'The loaded staging unit does not enforce MemoryHigh=256M.' >&2
   exit 1

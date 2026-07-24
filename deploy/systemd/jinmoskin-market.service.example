@@ -44,7 +44,6 @@ ProtectProc=invisible
 ProcSubset=pid
 RestrictNamespaces=true
 RestrictRealtime=true
-RestrictSUIDSGID=true
 LockPersonality=true
 CapabilityBoundingSet=
 AmbientCapabilities=
