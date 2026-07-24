@@ -56,6 +56,10 @@ describe("JinmoSkin Linux staging operations", () => {
     expect(backup).toContain("archive_path AS archivePath");
     expect(backup).toContain("preview_path AS previewPath");
     expect(backup).toContain("create-backup");
+    expect(backup).toContain("PRAGMA journal_mode=DELETE;");
+    expect(backup).toContain('"$work_database-wal"');
+    expect(backup).toContain('"$work_database-shm"');
+    expect(backup).toContain("SQLite backup retained an undeclared sidecar.");
     expect(backup).toContain("sha256sum manifest.json");
     expect(backup).toContain("verify-backup");
     expect(backup).toContain("trap finish EXIT");

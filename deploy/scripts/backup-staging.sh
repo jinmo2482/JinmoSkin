@@ -225,18 +225,33 @@ done
 
 install -d -o root -g root -m 0700 "$work_directory"
 install -d -o root -g root -m 0700 "$work_directory/database"
-sqlite3 -init /dev/null "$database_path" ".backup '$work_directory/database/jinmoskin.sqlite'"
-[[ "$(sqlite3 -init /dev/null -readonly "$work_directory/database/jinmoskin.sqlite" 'PRAGMA integrity_check;')" == ok ]] || {
+work_database="$work_directory/database/jinmoskin.sqlite"
+sqlite3 -init /dev/null "$database_path" ".backup '$work_database'"
+# The backup API copies the live database's WAL journal setting. Normalize only
+# the offline copy before hashing it so read-only validation cannot leave
+# undeclared -wal/-shm sidecars in the exact backup tree.
+backup_journal_mode="$(sqlite3 -init /dev/null "$work_database" 'PRAGMA journal_mode=DELETE;')"
+[[ "$backup_journal_mode" == delete ]] || {
+  printf '%s\n' 'SQLite backup journal-mode normalization failed.' >&2
+  exit 1
+}
+for backup_sidecar in "$work_database-wal" "$work_database-shm" "$work_database-journal"; do
+  [[ ! -e "$backup_sidecar" && ! -L "$backup_sidecar" ]] || {
+    printf '%s\n' 'SQLite backup retained an undeclared sidecar.' >&2
+    exit 1
+  }
+done
+[[ "$(sqlite3 -init /dev/null -readonly "$work_database" 'PRAGMA integrity_check;')" == ok ]] || {
   printf '%s\n' 'SQLite backup integrity verification failed.' >&2
   exit 1
 }
-foreign_key_errors="$(sqlite3 -init /dev/null -readonly "$work_directory/database/jinmoskin.sqlite" 'PRAGMA foreign_keys=ON; PRAGMA foreign_key_check;')"
+foreign_key_errors="$(sqlite3 -init /dev/null -readonly "$work_database" 'PRAGMA foreign_keys=ON; PRAGMA foreign_key_check;')"
 [[ -z "$foreign_key_errors" ]] || {
   printf '%s\n' 'SQLite backup foreign-key verification failed.' >&2
   exit 1
 }
 
-sqlite3 -init /dev/null -readonly -json "$work_directory/database/jinmoskin.sqlite" \
+sqlite3 -init /dev/null -readonly -json "$work_database" \
   'SELECT id, archive_path AS archivePath, archive_sha256 AS archiveSha256,
           archive_size AS archiveSize, preview_path AS previewPath,
           preview_sha256 AS previewSha256, preview_size AS previewSize
