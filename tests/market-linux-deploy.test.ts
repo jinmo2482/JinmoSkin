@@ -148,6 +148,26 @@ describe("JinmoSkin isolated Linux staging deployment", () => {
     );
   });
 
+  it("cleans the isolated Nginx syntax-test PID path", () => {
+    const installer = repositoryFile("deploy/scripts/install-staging-config.sh");
+
+    expect(installer).toContain(
+      "nginx_test_pid_path=/run/jinmoskin-nginx-config-test.pid",
+    );
+    expect(installer).toContain('nginx_test_pid=""');
+    expect(installer).toContain(
+      "/run/jinmoskin-nginx-dump.*|/run/jinmoskin-nginx-config-test.pid|",
+    );
+    expect(installer).toContain(
+      "[[ ! -e \"$nginx_test_pid_path\" && ! -L \"$nginx_test_pid_path\" ]]",
+    );
+    expect(installer).toContain('nginx_test_pid="$nginx_test_pid_path"');
+    expect(installer).toContain("printf 'pid %s;\\n' \"$nginx_test_pid\"");
+    expect(installer).toContain('safe_remove_temporary "$nginx_test_pid"');
+    expect(installer.indexOf('safe_remove_temporary "$nginx_test_pid"'))
+      .toBeGreaterThan(installer.indexOf("nginx -t -q"));
+  });
+
   it("verifies the exact staging environment without treating a fresh SQLite connection as the API", () => {
     const verifier = repositoryFile("deploy/scripts/verify-linux.sh");
     expect(verifier).not.toContain("PRAGMA busy_timeout;");

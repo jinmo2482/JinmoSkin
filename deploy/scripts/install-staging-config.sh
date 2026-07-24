@@ -166,6 +166,8 @@ had_existing=(0 0 0 0)
 input_file="$(mktemp /run/jinmoskin-market-env-input.XXXXXXXX)"
 nginx_wrapper=""
 nginx_dump=""
+nginx_test_pid_path=/run/jinmoskin-nginx-config-test.pid
+nginx_test_pid=""
 logrotate_state=""
 commit_started=0
 completed=0
@@ -175,7 +177,8 @@ safe_remove_temporary() {
   [[ -n "$temporary" ]] || return 0
   case "$temporary" in
     /run/jinmoskin-market-env-input.*|/run/jinmoskin-nginx-wrapper.*|\
-    /run/jinmoskin-nginx-dump.*|/run/jinmoskin-logrotate-state.*|\
+    /run/jinmoskin-nginx-dump.*|/run/jinmoskin-nginx-config-test.pid|\
+    /run/jinmoskin-logrotate-state.*|\
     /etc/jinmoskin/.market.env.*|\
     /etc/systemd/system/.jinmoskin-market-staging.service.*|\
     /etc/nginx/conf.d/.jinmoskin-market-staging.conf.*|\
@@ -215,7 +218,8 @@ finish() {
     printf '%s\n' 'Configuration installation failed and rollback was incomplete.' >&2
     status=1
   fi
-  for temporary in "$input_file" "$nginx_wrapper" "$nginx_dump" "$logrotate_state" \
+  for temporary in "$input_file" "$nginx_wrapper" "$nginx_dump" "$nginx_test_pid" \
+    "$logrotate_state" \
     "${candidates[@]}" "${backups[@]}"; do
     safe_remove_temporary "$temporary" || status=1
   done
@@ -365,10 +369,15 @@ if grep -Eq '(^|[^0-9])(0\.0\.0\.0|\[::\])([^0-9]|$)' "${candidates[2]}"; then
   exit 1
 fi
 
+[[ ! -e "$nginx_test_pid_path" && ! -L "$nginx_test_pid_path" ]] || {
+  printf '%s\n' 'The isolated Nginx syntax-test PID path is already occupied.' >&2
+  exit 1
+}
+nginx_test_pid="$nginx_test_pid_path"
 nginx_wrapper="$(mktemp /run/jinmoskin-nginx-wrapper.XXXXXXXX)"
 chmod 0600 "$nginx_wrapper"
 {
-  printf '%s\n' 'pid /run/jinmoskin-nginx-config-test.pid;'
+  printf 'pid %s;\n' "$nginx_test_pid"
   printf '%s\n' 'error_log /dev/null emerg;'
   printf '%s\n' 'events {}'
   printf 'http { include %s; }\n' "${candidates[2]}"
@@ -377,6 +386,8 @@ if ! nginx -t -q -p / -c "$nginx_wrapper" >/dev/null 2>&1; then
   printf '%s\n' 'Rendered isolated Nginx configuration failed syntax validation.' >&2
   exit 1
 fi
+safe_remove_temporary "$nginx_test_pid"
+nginx_test_pid=""
 logrotate_state="$(mktemp /run/jinmoskin-logrotate-state.XXXXXXXX)"
 if ! logrotate --debug --state "$logrotate_state" "${candidates[3]}" >/dev/null 2>&1; then
   printf '%s\n' 'Rendered logrotate configuration failed syntax validation.' >&2
