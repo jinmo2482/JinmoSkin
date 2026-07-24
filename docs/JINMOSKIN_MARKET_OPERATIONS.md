@@ -273,7 +273,7 @@ systemctl show "$SERVICE" \
 sudo journalctl -k --since "24 hours ago" | grep -Ei 'oom|out of memory|killed process'
 ```
 
-- unit 起点为 V8 heap 384 MiB、`MemoryHigh=560M`、`MemoryMax=700M`、`VIPS_CONCURRENCY=1`、`UV_THREADPOOL_SIZE=2`、单 API 实例。
+- 共享 staging unit 起点为 V8 heap 192 MiB、`MemoryHigh=256M`、`MemoryMax=320M`、`MemorySwapMax=64M`、`VIPS_CONCURRENCY=1`、`UV_THREADPOOL_SIZE=2`、单 API 实例；这些是保护上限而不是容量预留，仍须按主机实际可用内存持续监控。
 - Sharp/libvips native memory 不完全受 V8 heap 约束；上传校验必须串行，下载必须走 Nginx X-Accel。
 - 监控 DB/WAL、objects、staging/trash/recovery、journal/Nginx logs、backup、旧 release、磁盘 bytes 和 inode。
 - 磁盘满测试只能在可销毁的小型独立文件系统中进行；不得填满根分区。结束后必须确认 mount、loop device、loop file 和测试配置均清理。

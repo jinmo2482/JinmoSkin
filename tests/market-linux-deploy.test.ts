@@ -69,8 +69,10 @@ describe("JinmoSkin isolated Linux staging deployment", () => {
       "ProtectSystem=strict",
       "ProtectHome=true",
       "ReadWritePaths=/var/lib/jinmoskin/data /var/lib/jinmoskin/storage",
-      "MemoryHigh=560M",
-      "MemoryMax=700M",
+      "Environment=\"NODE_OPTIONS=--max-old-space-size=192\"",
+      "MemoryHigh=256M",
+      "MemoryMax=320M",
+      "MemorySwapMax=64M",
       "VIPS_CONCURRENCY=1",
       "UV_THREADPOOL_SIZE=2",
       "UMask=0077",
@@ -140,6 +142,10 @@ describe("JinmoSkin isolated Linux staging deployment", () => {
     expect(verifier).toContain("== jinmoskin-download");
     expect(verifier).toContain("== 0077");
     expect(verifier).toContain("== /opt/jinmoskin/current");
+    expect(verifier).toContain("== 268435456");
+    expect(verifier).toContain("== 335544320");
+    expect(verifier).toContain("== 67108864");
+    expect(verifier).toContain("grep -zFxq");
     expect(verifier).toContain('stat -c \'%U:%G\' "/proc/$main_pid"');
     expect(verifier).toContain("jinmoskin:jinmoskin-download");
     expect(verifier).toContain("assert_live_process_contract");

@@ -301,6 +301,18 @@ as_root systemctl is-active --quiet -- "$service_name"
   printf '%s\n' 'The loaded staging unit has an unexpected working directory.' >&2
   exit 1
 }
+[[ "$(as_root systemctl show --property MemoryHigh --value -- "$service_name")" == 268435456 ]] || {
+  printf '%s\n' 'The loaded staging unit does not enforce MemoryHigh=256M.' >&2
+  exit 1
+}
+[[ "$(as_root systemctl show --property MemoryMax --value -- "$service_name")" == 335544320 ]] || {
+  printf '%s\n' 'The loaded staging unit does not enforce MemoryMax=320M.' >&2
+  exit 1
+}
+[[ "$(as_root systemctl show --property MemorySwapMax --value -- "$service_name")" == 67108864 ]] || {
+  printf '%s\n' 'The loaded staging unit does not enforce MemorySwapMax=64M.' >&2
+  exit 1
+}
 
 main_pid="$(as_root systemctl show --property MainPID --value -- "$service_name")"
 [[ "$main_pid" =~ ^[1-9][0-9]*$ ]] || {
@@ -337,6 +349,16 @@ case "$runtime_executable:$("$runtime_executable" --version)" in
   */node-v24.18.0-linux-x64/bin/node:v24.18.0) ;;
   *) printf '%s\n' 'The running Node version does not match its immutable path.' >&2; exit 1 ;;
 esac
+for expected_environment in \
+  'NODE_OPTIONS=--max-old-space-size=192' \
+  'VIPS_CONCURRENCY=1' \
+  'MALLOC_ARENA_MAX=2' \
+  'UV_THREADPOOL_SIZE=2'; do
+  as_root grep -zFxq -- "$expected_environment" "/proc/$main_pid/environ" || {
+    printf '%s\n' 'The running API is missing a required resource environment setting.' >&2
+    exit 1
+  }
+done
 
 assert_live_process_contract() {
   local expected_release="${1:-}"
@@ -571,5 +593,6 @@ cleanup_permission_probe
 
 as_root systemctl show \
   -p MainPID -p NRestarts -p MemoryCurrent -p MemoryPeak -p MemoryHigh -p MemoryMax \
+  -p MemorySwapCurrent -p MemorySwapMax \
   -p TasksCurrent -p OOMPolicy --no-pager -- "$service_name"
 printf '%s\n' 'JinmoSkin Linux staging verification passed.'

@@ -239,8 +239,8 @@ staging unit 使用非 root、`ProtectSystem=strict`、`ProtectHome`、`PrivateT
 
 资源起点：
 
-- V8 heap 384 MiB；
-- `MemoryHigh=560M`、`MemoryMax=700M`、`OOMPolicy=stop`；
+- 共享 staging 的 V8 heap 192 MiB；
+- 共享 staging 使用 `MemoryHigh=256M`、`MemoryMax=320M`、`MemorySwapMax=64M`、`OOMPolicy=stop`；
 - `VIPS_CONCURRENCY=1`、`UV_THREADPOOL_SIZE=2`、`MALLOC_ARENA_MAX=2`；
 - `TasksMax=128`、`LimitNOFILE=4096`；
 - 单 API 进程，不使用 cluster。
